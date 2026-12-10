@@ -28,7 +28,7 @@ Write-Host "========================================================" -Foregroun
 $repoUrl = "https://github.com/andrian-syh/roblox-best-practices-skill"
 $tag = $null
 try {
-  $tag = (Invoke-RestMethod "https://api.github.com/repos/andrian-syh/roblox-best-practices-skill/tags" -UseBasicParsing).name |
+  $tag = (Invoke-RestMethod "https://api.github.com/repos/andrian-syh/roblox-best-practices-skill/tags?per_page=100" -UseBasicParsing).name |
     Where-Object { $_ -match '^v\d+\.\d+\.\d+$' } |
     Sort-Object { [version]$_.Substring(1) } | Select-Object -Last 1
 } catch {}

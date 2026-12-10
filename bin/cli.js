@@ -61,6 +61,11 @@ function installSkillFolder(src, dest) {
     return false;
   }
   installedDestinations.add(resolved);
+  if (!fs.existsSync(path.join(src, 'SKILL.md'))) {
+    failures += 1;
+    console.error(`[ERROR] ${formatPath(src)} holds no SKILL.md; kept the existing ${formatPath(dest)}`);
+    return false;
+  }
   try {
     fs.rmSync(dest, { recursive: true, force: true });
   } catch (err) {
@@ -103,7 +108,7 @@ function fetchGithubTags() {
   return new Promise((resolve) => {
     const options = {
       hostname: 'api.github.com',
-      path: '/repos/andrian-syh/roblox-best-practices-skill/tags',
+      path: '/repos/andrian-syh/roblox-best-practices-skill/tags?per_page=100',
       headers: {
         'User-Agent': 'roblox-best-practices-skill-installer'
       },
@@ -126,6 +131,9 @@ function fetchGithubTags() {
           resolve([]);
         }
       });
+    }).on('timeout', function () {
+      // The timeout option only emits this event; without destroy() a stalled request never ends.
+      this.destroy();
     }).on('error', () => {
       resolve([]);
     });

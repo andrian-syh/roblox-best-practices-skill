@@ -36,7 +36,7 @@ latest_tag() {
   if command -v git >/dev/null 2>&1; then
     git ls-remote --tags --refs "$REPO_URL.git" 2>/dev/null | sed 's:.*/::'
   elif command -v curl >/dev/null 2>&1; then
-    curl -fsSL "https://api.github.com/repos/andrian-syh/roblox-best-practices-skill/tags" 2>/dev/null | grep -o '"name": *"[^"]*"' | sed 's/.*"\([^"]*\)"$/\1/'
+    curl -fsSL "https://api.github.com/repos/andrian-syh/roblox-best-practices-skill/tags?per_page=100" 2>/dev/null | grep -o '"name": *"[^"]*"' | sed 's/.*"\([^"]*\)"$/\1/'
   fi | grep -E '^v[0-9]+\.[0-9]+\.[0-9]+$' | sort -t. -k1.2,1n -k2,2n -k3,3n | tail -n 1
 }
 TAG=$(latest_tag || true)
@@ -47,6 +47,8 @@ if command -v node >/dev/null 2>&1 && command -v npm >/dev/null 2>&1; then
   PACKAGE="github:andrian-syh/roblox-best-practices-skill${TAG:+#$TAG}"
   NPM_VERSION=$(npm --version 2>/dev/null || echo "0")
   NPM_MAJOR=$(echo "$NPM_VERSION" | cut -d. -f1)
+  # Under "curl ... | bash" stdin is the script itself, so the interactive menu would read EOF and cancel.
+  if [ ! -t 0 ] && (exec </dev/tty) 2>/dev/null; then exec </dev/tty; fi
   if [ -n "$NPM_MAJOR" ] && [ "$NPM_MAJOR" -ge 12 ]; then
     exec npx --allow-git=all "$PACKAGE" "$@"
   fi
@@ -54,6 +56,9 @@ if command -v node >/dev/null 2>&1 && command -v npm >/dev/null 2>&1; then
 fi
 
 echo "Node.js/NPM not found. Running shell fallback installer..."
+if [ "$#" -gt 0 ]; then
+  echo "${YELLOW}[WARN] The shell fallback ignores $*; it installs $REF_NAME interactively. Install Node.js for --all and --tag.${NC}"
+fi
 
 # Setup temporary directory
 TEMP_DIR=$(mktemp -d 2>/dev/null || mktemp -d -t 'roblox_best_practices_skill')
@@ -64,7 +69,10 @@ trap cleanup EXIT
 echo "Downloading skill files ($REF_NAME)..."
 
 if command -v git >/dev/null 2>&1; then
-  git clone --depth 1 --branch "$REF_NAME" "$REPO_URL.git" "$TEMP_DIR/src" > /dev/null 2>&1
+  git clone --depth 1 --branch "$REF_NAME" "$REPO_URL.git" "$TEMP_DIR/src" > /dev/null 2>&1 || {
+    echo "${RED}[ERROR] Could not clone $REF_NAME from $REPO_URL. Check your network and try again.${NC}"
+    exit 1
+  }
 else
   if [ -n "$TAG" ]; then ZIP_URL="$REPO_URL/archive/refs/tags/$TAG.zip"; else ZIP_URL="$REPO_URL/archive/refs/heads/main.zip"; fi
   if command -v curl >/dev/null 2>&1; then
