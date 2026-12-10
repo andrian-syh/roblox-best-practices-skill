@@ -26,7 +26,7 @@ if (!source) {
 
 const sourceSkill = join(source, "skills", "best-practices");
 const targetSkill = "roblox-best-practices";
-if (!existsSync(join(sourceSkill, "SKILL.md")) || !existsSync(join(targetSkill, "SKILL.md"))) {
+if (!existsSync(join(sourceSkill, "SKILL.md")) || !existsSync(join(sourceSkill, "references")) || !existsSync(join(targetSkill, "SKILL.md"))) {
   console.error("error: run from this repo's root with a valid roblox-optimum path");
   process.exit(2);
 }

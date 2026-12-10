@@ -13,7 +13,7 @@
     "LICENSE"
   ],
   "scripts": {
-    "test": "python scripts/validate-skill.py"
+    "test": "python3 scripts/validate-skill.py || py -3 scripts/validate-skill.py"
   },
   "repository": {
     "type": "git",
