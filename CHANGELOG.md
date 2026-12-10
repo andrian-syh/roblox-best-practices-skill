@@ -8,6 +8,47 @@ From 2.0.0, skill content is ported from [roblox-optimum](https://github.com/and
 
 ## [Unreleased]
 
+## [2.8.0] - 2026-12-10
+
+Ported from roblox-optimum 1.22.0. The references now match engine 750 and Luau 0.749, and an agent unsure whether an Open Cloud endpoint exists checks Roblox's docs before it tells you so or asks you anything.
+
+### Added
+
+- Added an endpoint lookup to `open-cloud.md`. An agent that is unsure of an endpoint or its scope reads the feature page with `http_get`, then `openapi.json` (`x-roblox-scopes`, `x-roblox-stability`, `firstPartyOAuthOnly`), and asks the user only for a grant. `SKILL.md` points to it.
+- Added pass free trials. Code checks `UserOwnsGamePassAsync` each time access matters, never caches or saves the answer, and grants anything permanent only when `GetPassOwnershipAsync(...).Owned` is true.
+- Added the Avatar Joint Upgrade. Upgraded R15 rigs use `AnimationConstraint` joints, so procedural offsets set `AnimationConstraint.Transform` in `BindToSimulation`, and code finds joints by class instead of assuming `Motor6D`.
+- Added the Studio MCP place tools (`list_place`, `open_place`, `save_place`, and `close_place`, which can change `studio_id`), `get_best_practices`, and the plugin window tools.
+- Added the members engine API dump 750 newly tags Deprecated, among them the old `PhysicsService` collision group functions, pre-Async names such as `GetProductInfo`, `PlayerOwnsAsset`, `IsFriendsWith`, and `PlayEmote`, and `FindPartsInRegion3*`.
+- Added the `PolicyService` fields the table lacked, and `CanViewBrandProjectAsync`.
+- Added the Transaction Refunded webhook, which is how a refund or chargeback reaches the creator, so a durable grant can be revoked.
+- Added Open Cloud memory store hash maps, and the `GameServerThrottled` and `ExperienceThrottled` data store errors.
+- Added the Playtest and Public publish states with early testers, the one-question path to 16+, IARC ratings for Kids and Select games in Australia, cross-game ban lists, and the Roblox Plus limit of one free private server per game.
+
+### Changed
+
+- Changed `tick()` from deprecated to discouraged. Roblox documents its problems but does not tag it, so a review reports it as Advisory.
+- Changed `if local` and `while local` to generally available, and `export` values with cyclic requires to the Luau Modularity Studio Beta.
+- Changed the evaluation threshold for under-16 audiences to 100 plays and the expedited review fee to 50,000 Robux.
+- Changed the date the advertising integrations revenue share takes effect to 1 March 2027, when the Viewability Tracking API also becomes required.
+- Changed the native codegen guidance. Roblox has disabled native code generation until it fixes known issues, so keep `@native` and `--!native` in code but claim no speedup.
+
+### Fixed
+
+- Fixed the weekly Staleness workflow, which had failed every run since 9 November. It looked for a "Snapshot basis" line that the 2.5.0 port renamed, and the empty match ended the step under `pipefail` with no message. It now reads the current snapshot line and names any value it cannot read.
+- Fixed `curl ... | bash` installing nothing when Node.js is present. The npx menu read the piped script as its input and cancelled; the installer now hands it the terminal.
+- Fixed a reinstall deleting the existing skill when the downloaded copy had no `SKILL.md`. The installer now keeps the old copy and reports the failure.
+- Fixed the installer menu hanging when GitHub stalls: the 3-second timeout now ends the request.
+- Fixed the installers reading only the first 30 release tags.
+- Fixed the shell fallback ignoring `--all` and `--tag` without saying so, and exiting with no message when `git clone` failed.
+- Fixed `npm test` on systems that have `python3` or `py` but no `python`.
+- Fixed the port script deleting `references/` before checking the roblox-optimum checkout has one.
+- Fixed the README reference map, which counted 43 files and left out `ui-design` and `instances`.
+- Fixed the Open Cloud preflight, which read the universe from a dead endpoint. It now takes `universeId` from `list_roblox_studios`.
+- Fixed the OpenAPI link in `open-cloud.md`, which now points to `https://create.roblox.com/docs/cloud/openapi.json`.
+- Fixed the Studio MCP guide contradicting itself on what MCP Permissions gate.
+- Fixed the shared `self` type guidance: RFC #193 rejected it, so per-method annotations are permanent.
+- Fixed Device Trust guidance: it is live on Android, and web browsers report `None`.
+
 ## [2.7.0] - 2026-11-23
 
 Ported from roblox-optimum 1.21.0. Agents get a design system and a proof loop for UI, and a reference for the parts, meshes, and lights a game is built from.
@@ -687,7 +728,8 @@ _First release._
 - Add references for templates, patterns, performance, security and monetisation, UI and testing, genres, adaptive mode, and community libraries.
 - Add an npx installer (`bin/cli.js`) and PowerShell and shell installers, with an always-included Universal path and a searchable list of additional agents.
 
-[Unreleased]: https://github.com/andrian-syh/roblox-best-practices-skill/compare/v2.7.0...HEAD
+[Unreleased]: https://github.com/andrian-syh/roblox-best-practices-skill/compare/v2.8.0...HEAD
+[2.8.0]: https://github.com/andrian-syh/roblox-best-practices-skill/compare/v2.7.0...v2.8.0
 [2.7.0]: https://github.com/andrian-syh/roblox-best-practices-skill/compare/v2.6.0...v2.7.0
 [2.6.0]: https://github.com/andrian-syh/roblox-best-practices-skill/compare/v2.5.0...v2.6.0
 [2.5.0]: https://github.com/andrian-syh/roblox-best-practices-skill/compare/v2.4.0...v2.5.0
