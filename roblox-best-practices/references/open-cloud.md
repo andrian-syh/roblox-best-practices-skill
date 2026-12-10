@@ -28,9 +28,17 @@ How to use `open_cloud_invoke`, the Studio MCP tool that calls Roblox Open Cloud
 - The token is managed by Studio and holds only the scopes enabled for the current game. **Never pass an API key or an auth header**, and never ask the user to paste a key into chat or into `execute_luau`.
 - Long jobs (asset uploads, Instance API reads, analytics queries) return an operation. Poll the operation path (for assets, `GET /assets/v1/operations/{operationId}`) until `done` is true. One poll per step, not a loop.
 
-Read an endpoint's method, body, and scopes before the first call. The complete, machine-readable list is Roblox's [OpenAPI document](https://create.roblox.com/docs/cloud/reference/openapi) (`openapi.json` in `Roblox/creator-docs`), where each operation carries `x-roblox-scopes` and `x-roblox-rate-limits`. For one endpoint, `http_get` on its `https://create.roblox.com/docs/cloud/...md` reference page with a `query` is cheaper.
+Read an endpoint's method, body, and scopes before the first call. The complete, machine-readable list is Roblox's OpenAPI document, [`https://create.roblox.com/docs/cloud/openapi.json`](https://create.roblox.com/docs/cloud/openapi.json) (about 5 MB), where each operation carries `x-roblox-scopes`, `x-roblox-stability`, and `x-roblox-rate-limits`. `http_get` refuses `.json` URLs, so read it with a shell (`curl` and `node`) when one is available. For one endpoint, `http_get` on its `https://create.roblox.com/docs/cloud/...md` reference page with a `query` is cheaper.
 
-Roblox ships three skills for this tool: `rbx-open-cloud-usage` (endpoints and errors), `rbx-permissions` (which scopes a task needs, asking only for the missing ones), and `rbx-import-asset` (import a model from a 3D tool, then check and fix it). Load `rbx-permissions` when unsure which scope a task needs. This page wins where they disagree.
+**Unsure an endpoint exists? Look it up before saying so or asking.** Whether a path exists, which scopes it takes, and whether it is stable are facts in Roblox's docs, not the user's decision, and memory of Open Cloud goes stale. Check in this order, without asking:
+
+1. `http_get` `https://create.roblox.com/docs/cloud/llms.txt` lists every feature page; then `http_get` `https://create.roblox.com/docs/cloud/reference/features/<feature>.md` with `query` set to `METHOD /path`. The page names the scopes and rate limits.
+2. Still unsure, or no `http_get`: search `openapi.json` with a shell for the path, then read its `x-roblox-scopes` (a scope marked `firstPartyOAuthOnly` may not reach a third-party token) and `x-roblox-stability`.
+3. Only a call proves the grant. A `GET` is safe to try; a scope denial then names the one scope to ask for. A W or X call is never sent to test whether a path exists.
+
+State the result as found (exists, missing, or Beta) with the page or spec it came from. "Not documented" is an answer only after steps 1 and 2.
+
+Roblox ships four skills for this tool: `rbx-open-cloud-usage` (endpoints and errors), `rbx-permissions` (which scopes a task needs, asking only for the missing ones), `rbx-import-asset` (import a model from a 3D tool, then check and fix it), and `rbx-ugc-validation` (why a UGC avatar item fails upload validation; it never uploads). Load `rbx-permissions` when unsure which scope a task needs. This page wins where they disagree.
 
 ## The permission page
 
@@ -56,7 +64,9 @@ The nine sections and their scopes, from the docs:
 
 The docs flag the bold entries as high impact: they can cost Robux, affect players, or publish to the live game. Enable them for one task and switch them off after.
 
-**Never grantable to an MCP client:** badge scopes, `universe-datastores.control:*`, `universe-datastores.objects:create`, analytics alerts, and every `legacy-*` scope. Those tasks belong to the [Creator Dashboard](https://create.roblox.com/dashboard/creations) or an API key. Some other endpoints reject the MCP token even with the scope enabled.
+**Legacy APIs are grantable.** The client can call legacy Open Cloud APIs, such as badges (`/legacy-badges/...`), once the user enables their scopes; new scopes appear in MCP Permissions as they ship.
+
+**Never grantable to an MCP client:** `universe-datastores.control:*`, `universe-datastores.objects:create`, and analytics alerts. Those tasks belong to the [Creator Dashboard](https://create.roblox.com/dashboard/creations) or an API key. Some other endpoints reject the MCP token even with the scope enabled.
 
 ## What the permissions do and do not gate
 
@@ -86,7 +96,7 @@ How to read a call (the hook reads it the same way):
 
 - **The endpoint is normalised first**, the way the server would see it: dot segments resolved, `%`-escapes decoded, the query, `#` fragment, and trailing slashes dropped. A full URL, another host, or an escape that cannot be decoded is X.
 - **`scopes` only raises the tier.** A write scope makes the call at least W, and a high-impact scope from the docs warning list makes it X. A declared scope never lowers a tier, since the agent writes it.
-- **Some reasons carry a note without changing the tier.** A path that needs a scope Studio never grants (`legacy-*`, analytics alerts, data store snapshot or undelete) says to use the Creator Dashboard or an API key. A data store or memory store path says Studio routes data stores through `execute_luau`, so the call is likely refused.
+- **Some reasons carry a note without changing the tier.** A path that needs a scope Studio never grants (analytics alerts, data store snapshot or undelete) says to use the Creator Dashboard or an API key. A data store or memory store path says Studio routes data stores through `execute_luau`, so the call is likely refused.
 
 Never send on the agent's own initiative, even when the scope is granted: a memory store flush, any secret write (`universe.secret:write`), asset permission changes (`asset-permissions:write`), group membership or join-request changes (`/cloud/v2/groups/{id}/memberships` and `join-requests`), ad campaign writes (`/ads-management/.../campaigns`, which spend Robux), and service-efficiency payments. The docs list most of them as grantable; refusing them is this page's policy, and the user runs them with their own key or the Creator Dashboard. Where roblox-optimum is installed, its hook denies them. Bans of more than one user belong to the same list, and no hook can count users, so this rule is the agent's to keep.
 
@@ -94,7 +104,7 @@ Never send on the agent's own initiative, even when the scope is granted: a memo
 
 Run these before the first W or X call of a session, in addition to the [MCP preflight](studio-mcp.md#mcp-preflight).
 
-1. **Which universe?** Resolve the universe id from the place id (`GET /universes/v1/places/{placeId}/universe`). Read `GET /cloud/v2/universes/{id}` once and state its `displayName` and `visibility`.
+1. **Which universe?** Take `universeId` from the `list_roblox_studios` entry for the open place; it reports `placeId` and `universeId` for a published place. Read `GET /cloud/v2/universes/{id}` once and state its `displayName` and `visibility`.
 2. **Which environment?** Ask whether it is a dev, staging, or production experience, unless the project records it. A universe nobody named is production. Where roblox-optimum is installed, a project records its dev universes in `.roblox-optimum.json` at its root as `{"openCloud": {"devUniverses": [123]}}`; otherwise read the project's own notes or ask.
 3. **Which scopes are granted for this game?** Ask the user, or learn it from the first denial. Never ask the user to widen the grant on speculation.
 4. **What is the rollback point?** Record it before the write ([below](#rollback-points)).
@@ -152,6 +162,7 @@ When a request is blocked, report what is missing. Never bypass a permission tha
 | 403 "Scope not authorized." | Same denial, from the server | Same as above |
 | 403 or 401 with the scope enabled | The endpoint does not accept the MCP token | Stop at once; repeating it changes nothing. Suggest the Creator Dashboard or the user's own API key |
 | 401 | Token rejected | Retry once, then stop |
+| 404, or a path the classifier calls "not a known call" | The path or method may be wrong | Look the endpoint up ([above](#what-the-tool-is)) before retrying or asking the user. Never guess a variant of a W or X path |
 | `lacking capability <capability>` | A script needs a capability that is not granted | Ask for **Connect to the internet** for `Network`. Other capabilities cannot be granted |
 | `domain <domain> is not in the Assistant HTTP allowlist` | The domain is not allowed | Ask the user to add it under **Connect to the internet** > **HTTP domain allow list** |
 | `502 … Access forbidden` from a data store call | The matching **Save & load data** scope is off | Ask for the read or update scope |
@@ -185,6 +196,6 @@ The Open Cloud [risk levels](https://create.roblox.com/docs/cloud/reference/risk
 
 Facts here come from the [Open Cloud with Studio MCP](https://create.roblox.com/docs/studio/mcp-open-cloud) and [Studio MCP](https://create.roblox.com/docs/studio/mcp) pages, the tool schema, `openapi.json`, and live probes in a private dev experience; dates live in [api-currency.md](api-currency.md#studio-mcp-tooling).
 
-- **Documented:** prerequisites; per-game, per-person grants for external clients only; the four access levels and the Balanced default; the nine sections and high-impact list; never-grantable scopes; data stores and memory stores through `execute_luau` with Studio API access; HTTP gated by `Network` and the allow list; permanent uploads; the troubleshooting errors; the three `rbx-*` skills.
+- **Documented:** prerequisites; per-game, per-person grants for external clients only; the four access levels and the Balanced default; the nine sections and high-impact list; legacy APIs grantable and the three never-grantable scopes; data stores and memory stores through `execute_luau` with Studio API access; HTTP gated by `Network` and the allow list; permanent uploads; the troubleshooting errors; the four `rbx-*` skills.
 - **Probed:** client and server denial; no gate on `multi_edit` or `http_get`; upload folder enforcement; Instance API as an operation; messaging publish with no dialog; data store reads refused through `open_cloud_invoke` even when granted.
 - **Unverified:** exactly which scopes each access level turns on; whether the `Edit` DataModel reaches `DataStoreService` once Studio API access is on (probes before the docs saw it refused; use the `Server` DataModel); whether the MCP token accepts `POST /assets/v1/assets/{id}:archive`, which `openapi.json` lists under `asset:write`; whether `extended-services:*` scopes and the operations with no `x-roblox-scopes` are reachable at all; the Studio token's own rate limits; whether `universe.place.instance:read` reads the saved place or the open session.

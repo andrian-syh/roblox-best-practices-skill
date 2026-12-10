@@ -88,6 +88,7 @@ From Luau's own performance documentation: these are properties of the implement
 - **Native codegen & compiler optimization:** for genuinely compute-heavy ModuleScripts (procedural generation, pathfinding math, raycast batches), add `--!native` and `--!optimize 2` (or the `@native` function attribute for specific hot functions). Don't scatter `--!native` everywhere: native code generation increases code size and memory footprint.
 - **FastCluster & Avatar Hierarchy Stability:**
   - For procedural animations, update `Motor6D.Transform` (on `PreSimulation`, or an Animator will overwrite it) instead of `JointInstance.C0` or `JointInstance.C1`, which triggers full FastCluster rebuilds every frame.
+  - **R15 characters under the Avatar Joint Upgrade** (forced on for every R15 game, date in [api-currency.md](api-currency.md#engine)) have `AnimationConstraint` joints, not `Motor6D`s. Set `AnimationConstraint.Transform` inside `RunService:BindToSimulation`; it does not persist, so keep procedural state in your own variables, and never animate `Attachment.CFrame` instead. Find joints by class (`IsA("AnimationConstraint")`), never by assuming `Motor6D`. R6 rigs and standalone NPCs keep their `Motor6D`s.
   - Skinned MeshParts in a Model without a Humanoid use spatial FastClusters, which rebuild whenever the parts move; embedding a `Humanoid` overrides this behavior and forces a single, unified FastCluster for the Model.
   - Avoid adding, removing, or re-scaling parts inside avatar hierarchies at runtime during gameplay.
 - **Parallel Luau & Actor Model:** reserved for compute-heavy, embarrassingly-parallel workloads (raycast batches, noise generation, procedural terrain/chunk calculations, heavy spatial AI).
@@ -192,7 +193,7 @@ Rendering cost is paid by the **client**; physics simulation of the same parts i
 
   | Engine tag (documented path) | What it covers | Documented mitigation |
   |---|---|---|
-  | `Prepare/UpdatePrepare/updateInvalidatedFastClusters` | Geometry prep for humanoids and skinned meshes | Minimize visual model changes; drive procedural animation through `Motor6D.Transform`, and embed a `Humanoid` in moving skinned models |
+  | `Prepare/UpdatePrepare/updateInvalidatedFastClusters` | Geometry prep for humanoids and skinned meshes | Minimize visual model changes; drive procedural animation through `Motor6D.Transform` (or `AnimationConstraint.Transform` on upgraded R15 rigs), and embed a `Humanoid` in moving skinned models |
   | `Simulation/gameStepped/stepHumanoid` | Humanoid state changes and movement | Reduce Humanoid count; disable unused states via `SetStateEnabled`; `AnimationController` for static NPCs |
   | `Simulation/gameStepped/stepAnimation` | Animators stepping playing animations | Lower animator and animated-joint counts; play NPC animations on the client |
   | `Replicator/ProcessPackets`, `Allocate Bandwidth and Run Senders/...` | Inbound packet processing and outbound sends | Replicate fewer objects and events; send incremental updates; reduce streaming radii |

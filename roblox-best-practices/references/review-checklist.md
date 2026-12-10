@@ -21,7 +21,7 @@ Before finishing any Luau code, verify:
 - [ ] `--!strict` present only where the user asked or the project already uses it (never added unbidden); no deprecated APIs (discouraged-but-functional APIs are not violations)
 - [ ] All connections have an owner and a teardown path; no leaked Instances or unparented model references (for per-character systems, the 20x respawn audit in [verification.md](verification.md#performance--memory-verification-proof-of-performance))
 - [ ] No allocation or Instance-tree lookup inside hot loops; nothing polled that could be event-driven
-- [ ] Visual animations and part motions use client-side `TweenService` or `Motor6D.Transform`; no server-side tweening of moving parts
+- [ ] Visual animations and part motions use client-side `TweenService` or `Motor6D.Transform` (`AnimationConstraint.Transform` on R15 rigs after the Avatar Joint Upgrade, and no code that assumes every character joint is a `Motor6D`); no server-side tweening of moving parts
 - [ ] Per-player state that others should not see went to its owner through a targeted remote, not an attribute or replicated property (attributes reach every client)
 - [ ] Any performance claim rests on a measurement, not an assumption: the cheaper guard runs before the expensive one, and nothing was called "optimized" without a before/after number; where the task builds a scene, it fits the low-tier budgets in [device-performance.md](device-performance.md#device-tiers)
 - [ ] Nothing was hand-written that the project, the Luau standard library, or an engine API already provides; no wrapper or abstraction added without a caller

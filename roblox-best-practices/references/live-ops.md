@@ -72,7 +72,7 @@ How to use it:
 | Update announcements | 60 characters, one every 3 days | Say what changed, not "bug fixes" |
 | Referral rewards | One banner at a time; experience live at least one day | An invite button in the experience; invites create co-play, which is a ranking signal |
 | Badges | 5 free per day per experience, then a Robux fee each | Event rewards |
-| Private servers | Changing the price cancels every active subscription | Reserved and private sessions count as intentional co-play |
+| Private servers | Changing the price cancels every active subscription. Roblox Plus grants one free private server per game, not unlimited; purchased servers are unaffected | Reserved and private sessions count as intentional co-play |
 | Standout Games | Nomination by survey, reviewed continuously | Only for an experience that is genuinely novel; prepare a video, trailer, and localization |
 
 ## Payout programs

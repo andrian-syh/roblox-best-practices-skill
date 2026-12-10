@@ -125,7 +125,7 @@ Everything below expands these; nothing below overrides them.
 - [workflow.md](references/workflow.md): session-setup decisions, supervision behavior, opening a review, the preflight before a non-trivial system
 - [verification.md](references/verification.md): proving a change works: playtests, multi-client sessions, test injection, telemetry, the command-bar VM pitfall
 - [studio-mcp.md](references/studio-mcp.md): a Studio MCP connection: which tool, what is irreversible, how not to burn tokens
-- [open-cloud.md](references/open-cloud.md): `open_cloud_invoke` and MCP Permissions: classifying each call, scopes, data stores, publishing, prices, bans, rollback
+- [open-cloud.md](references/open-cloud.md): `open_cloud_invoke` and MCP Permissions: classifying and looking up each call, data stores, publishing, prices, bans, rollback
 - [external-editors.md](references/external-editors.md): the project is edited outside Studio: Script Sync, Rojo, Argon, Azul, and the toolchain around them
 - [team-workflow.md](references/team-workflow.md): git beside a place file, branch places, tree ownership, the review gate, shipping
 - [diagnosis.md](references/diagnosis.md): a reported symptom with no file named yet: narrowing, reproducing, and confirming the cause before any fix
@@ -171,7 +171,7 @@ A reported symptom with no file named is diagnosed before anything is changed. R
 
 ## Environment & Scale
 
-- **Detect the project environment first**: Studio-native, or a filesystem project synced by Script Sync, Rojo, Argon, or Azul. **Which side is the source of truth differs per tool**, and assuming wrong overwrites the user's work ([external-editors.md](references/external-editors.md)). Never start, stop, or reconfigure a sync session unasked. On an MCP connection, [studio-mcp.md](references/studio-mcp.md) applies before any write, and [open-cloud.md](references/open-cloud.md) before any `open_cloud_invoke` call.
+- **Detect the project environment first**: Studio-native, or a filesystem project synced by Script Sync, Rojo, Argon, or Azul. **Which side is the source of truth differs per tool**, and assuming wrong overwrites the user's work ([external-editors.md](references/external-editors.md)). Never start, stop, or reconfigure a sync session unasked. On an MCP connection, [studio-mcp.md](references/studio-mcp.md) applies before any write, and [open-cloud.md](references/open-cloud.md) before any `open_cloud_invoke` call. Look up an unsure endpoint in Roblox's docs before asking the user.
 - **Two authorities for engine facts.** Whether a member exists: the versioned API dump or an in-Studio probe. What it does: the Engine API Reference. The docs site lags the engine, so a member missing from it is undocumented, not nonexistent. Cite the check, or say "unverified" and name the one that would settle it ([api-currency.md](references/api-currency.md#how-to-verify-the-toolbox)).
 - **Maturity tags:** **[GA]** safe as a default, **[Beta]** opt-in and may change, **[Undocumented]** shipped with no reference page (probe its semantics), **[Verify]** confirm in the target place, **[UNVERIFIED]** unconfirmed by this skill. Offer a [Beta] feature with its status and recommend the stable path.
 - **Scale the ceremony to the script.** Scripts under about 40 lines may use the three top-level headers alone. **Pure data and type modules** (config tables, item catalogs, shared types) are exempt from the three-section layout.

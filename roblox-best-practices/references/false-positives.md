@@ -214,12 +214,12 @@ Only the **deprecated** column is a Correctness (or Blocker) finding. The **disc
 
 | Deprecated (behavior/removal risk: report) | Discouraged but functional (Advisory only) |
 |---|---|
-| `wait`/`spawn`/`delay`, `tick`, `:connect`/`:wait` lowercase | `Instance.new(class, parent)` parent-arg (a perf anti-pattern, not deprecated) |
+| `wait`/`spawn`/`delay`, `:connect`/`:wait` lowercase | `Instance.new(class, parent)` parent-arg (a perf anti-pattern, not deprecated) |
 | Body movers (`BodyVelocity`/`BodyGyro`/...) | `FireAllClients` where a targeted list would suffice |
 | `Humanoid:LoadAnimation`, `Part.Velocity`/`RotVelocity` | `RemoteFunction` client→server (fine with a timeout mindset) |
 | `SetPrimaryPartCFrame`/`GetPrimaryPartCFrame`, `Camera.CoordinateFrame` | `pairs`/`ipairs` (never a finding) |
 | `Player:GetRankInGroupAsync`/`GetRoleInGroupAsync` → `GroupService:GetRolesInGroupAsync` | |
-| `GuiObject:TweenPosition`/`TweenSize`/`TweenSizeAndPosition` → `TweenService:Create`, `GuiObject.Transparency` → `BackgroundTransparency`/`TextTransparency` | |
+| `GuiObject:TweenPosition`/`TweenSize`/`TweenSizeAndPosition` → `TweenService:Create`, `GuiObject.Transparency` → `BackgroundTransparency`/`TextTransparency` | `tick()` (untagged, but timezone-dependent: use `os.clock`/`os.time`) |
 
 The `GuiObject` row carries a caveat worth stating in the finding itself: those four are tagged deprecated in the **API dump** but are not yet in the published deprecated index ([api-currency.md](api-currency.md#deprecated-report-as-findings)). Report them, and say the tag comes from the dump: an author who checks the index and finds nothing is not wrong, only reading the slower source.
 

@@ -24,19 +24,21 @@ Taking money correctly and staying inside platform rules. The validation layers 
 - Return `NotProcessedYet` when: the player left, their data isn't loaded, or the grant failed. Roblox will retry: that's the mechanism, not an error.
 - Wrap the whole handler logic in `pcall`; an error inside ProcessReceipt otherwise silently drops the receipt until retry.
 - Player may be offline on retry: either handle `player == nil` by returning `NotProcessedYet`, or design grants to work through the data store directly.
+- **Refunds and chargebacks reach no game code.** The Open Cloud **Transaction Refunded** webhook (Creator Hub > Account Settings > Webhooks) fires for developer products, passes, private servers, and paid access, not subscriptions. A durable grant that must be revoked needs that webhook, a server that verifies its secret, and a way to reach the player's data; never revoke from a client claim.
 
 ### Choosing the product type
 
 | Type | Use for | Notes |
 |---|---|---|
-| Game Pass | Permanent one-time perks (VIP, x2 coins) | Check `UserOwnsGamePassAsync` (cache per session; also listen to `PromptGamePassPurchaseFinished`) |
+| Game Pass | Perks that last while the pass is owned (VIP, x2 coins) | Check `UserOwnsGamePassAsync` each time access matters, never cache or save it: a free trial ends with no event. Gate permanent grants on `GetPassOwnershipAsync(...).Owned` ([free trials](https://create.roblox.com/docs/production/monetization/passes#free-trials)) |
 | Developer Product | Consumables, repeatable (currency, revives) | ProcessReceipt rules above |
 | Subscription | Recurring benefits | Check `MarketplaceService:GetUserSubscriptionStatusAsync` on join and listen to `Players.UserSubscriptionStatusChanged`; always handle lapse |
 | Paid access / Managed Pricing | Whole-experience monetization | Managed Pricing (regional + optimization) is platform-side; don't hardcode price displays: read from `GetProductInfoAsync` |
 
 - **Prices vary by region.** Passes, avatar items and opted-in developer products can sell below their default price in some regions (up to 70% lower, never higher), so never compare against or display a hardcoded Robux amount: read `PriceInRobux` from `MarketplaceService:GetProductInfoAsync` (or `GetDeveloperProductsAsync`) at display time ([DevForum](https://devforum.roblox.com/t/-/3971235), [api-currency.md](api-currency.md#engine)).
 - **Trades and gifts cross price regions.** An item bought cheaply in one region and traded or gifted to a player in another is price arbitrage. `MarketplaceService:GetUsersPriceLevelsAsync(userIds)` returns each user's price level from 1 to 1000, where 1000 is the full global price; gate a transfer on the difference between the two levels ([regional pricing](https://create.roblox.com/docs/production/monetization/regional-pricing#protect-your-trades-and-gifts)).
-- Never trust a client claim of ownership: verify server-side, cache the result, invalidate on purchase-finished events.
+- Never trust a client claim of ownership: verify server-side at the point of use. Pass checks are cached by Roblox, so do not cache them yourself; a cached or saved `true` outlives a free trial or a refund.
+- **Pass free trials** ([api-currency.md](api-currency.md#engine)). A trial gives a pass's full benefits for one session, and `PromptGamePassPurchaseFinished` fires with `purchaseSuccess = true` when it starts. `MarketplaceService:GetPassOwnershipAsync(player, passId)` returns `Owned` (purchased), `Active` (purchased or in a trial), and `StartTime`/`EndTime` during a trial; on the client it can query only the local player. Grant anything permanent only on `Owned`, and sell anything a player keeps, spends, or trades as a Developer Product ([passes](https://create.roblox.com/docs/production/monetization/passes#update-your-code-for-free-trials)).
 - Prompt purchases from the client (`PromptProductPurchase` etc. work there), but *effects* only ever originate from server-side verification.
 
 ## Policy compliance (PolicyService)
@@ -50,6 +52,12 @@ Some features are legal for one player and prohibited for another (region, age).
 | `AreAdsAllowed` | Ad content of any kind ([Ads in experiences](#ads-in-experiences)) |
 | `IsPaidItemTradingAllowed` | When `false`, the player must not be able to trade paid random outcomes or any other paid item |
 | `IsSubjectToChinaPolicies` | Additional China-specific compliance requirements |
+| `IsEligibleToPurchaseSubscription`, `IsEligibleToPurchaseCommerceProduct` | Subscription offers, and commerce products |
+| `IsContentSharingAllowed` | Features that let players share content other players see (screenshots, video, image feeds) |
+| `IsPhotoToAvatarAllowed` | Photo-to-Avatar prompts. `true` does not guarantee the device has a camera |
+| `IsEndlessContentLoadAllowed`, `IsEndlessContentAutoplayAllowed` | Endlessly scrolling feeds, and media that plays on its own without end |
+
+`PolicyService:CanViewBrandProjectAsync(player, brandProjectId)` gates content from a Roblox brand project per player. Read the [PolicyService reference](https://create.roblox.com/docs/reference/engine/classes/PolicyService.md) before relying on a field this table does not list.
 
 The list of restricted regions and ages is kept by Roblox behind this API and changes without a release. Never hardcode a country list; gate on the field.
 

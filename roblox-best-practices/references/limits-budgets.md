@@ -50,7 +50,7 @@ Ordered data stores carry the same experience-level numbers; their per-server wr
 
 - `GetAsync` serves a **local cache for four seconds**. Cached reads cost no budget and no throughput, and they can return a value the backend no longer holds. Set `DataStoreGetOptions.UseCache = false` when the answer must be authoritative: above all when checking whether a failed write actually landed before retrying or refunding.
 - Overwritten versions are retained **30 days**; the latest version never expires. **Only the first write to a key in each UTC hour is kept as a version**; later writes that hour replace the current value without a backup, so a tight autosave loop destroys its own version history.
-- **Each request type queues at most 30 requests.** While a request waits its call keeps yielding; past 30 the request is dropped with a throttle error (`301`-`306`, one per request type), so a burst of saves fails rather than waits.
+- **Each request type queues at most 30 requests.** While a request waits its call keeps yielding; past 30 the request is dropped with a throttle error (`301`-`306`, one per request type), so a burst of saves fails rather than waits. Under the per-experience limits the errors are named per budget: `<RequestType>GameServerThrottled` for this server (or a full queue) and `<RequestType>ExperienceThrottled` for the whole experience, such as `StandardWriteExperienceThrottled`. Back off on both; only the second means other servers share the cause.
 - `ListKeysAsync` with **key prefixes** is the current way to organize a store. Legacy scopes still work; prefixes are what new work should use.
 
 Consequences for design:
@@ -73,6 +73,8 @@ Consequences for design:
 | Quota traceback after a user leaves | **8 days** before their allowance is removed |
 
 MemoryStore is ephemeral coordination (queues, session locks, live leaderboards), never a database. Wrap calls in `pcall` with backoff exactly like DataStore.
+
+**Hash maps from Open Cloud** (create, get, update, delete, list keys, batch get up to 200 keys) take API key scopes `memory-store.hash-map:read`/`:write`, no OAuth, not from a game's `HttpService`, and spend the same Memory Stores quota as live servers ([open-cloud.md](open-cloud.md)). A tool hammering them throttles the game.
 
 **Exceeding the memory quota fails writes** until items expire or are removed: it does not evict for you, so a structure with a long TTL and no cleanup path degrades into a wall of failures. **Per-partition throttling is separate from the quota**: a single hot key or one oversized structure throttles while the experience-wide quota still looks healthy. The memory stores page gives estimates rather than guarantees: roughly 30,000 request units per minute for one partition, about 5,000 write and 15,000 read units per minute for one hash map key, and 100,000 units per minute for one data structure. The fix is spreading load, not asking for more ([patterns/network.md](patterns/network.md#cross-server-communication)).
 

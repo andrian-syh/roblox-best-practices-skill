@@ -47,7 +47,7 @@ The rules that silently produce wrong behavior rather than an error. None is exo
 - **The client and the server get different copies.** A ModuleScript required from both sides of the boundary returns a **separate** instance to each, with separate state. Shared *code*, never shared *state*: anything both sides must agree on travels over a remote or an attribute.
 - That same one-instance-per-VM rule is why a command-bar `require` cannot tell you anything about live game state ([verification.md](verification.md#studio-native--mcp-environments)).
 - **A `require` path the checker cannot resolve statically is a path it cannot type.** Building a module path at runtime, or branching on one, does not error: it silently drops that module's types. Keep requires literal and at the top of the file, which the VARIABLES layout already forces.
-- **Circular requires error** (`Requested module was required recursively`). Extract the shared part into a third module, or pass the dependency in at init time ([style-rules.md](style-rules.md)).
+- **Circular requires error** (`Requested module was required recursively`). Extract the shared part into a third module, or pass the dependency in at init time ([style-rules.md](style-rules.md)). The only exception is the Luau Modularity Studio Beta, where a cycle loads when every module in it uses `export` values ([below](#export-value-semantics)).
 - Return a table of functions rather than a bare function unless the module genuinely is one operation: it names its members at the call site and leaves room for a second.
 
 ## Typing
@@ -59,7 +59,7 @@ The rules that silently produce wrong behavior rather than an error. None is exo
 - Generics (`local function first<T>(list: {T}): T?`) and type packs (`T...`) beat `any` in reusable utilities.
 - **`unknown` is the honest type for untrusted input, not `any`.** Both are top types, but `any` may be used as any other type with no further checks while `unknown` **forces a refinement first**. Typing a remote's payload `unknown` makes the checker demand the validation the server owes anyway ([security.md](security.md#server-side-validation-layers)); typing it `any` silently excuses it. `never` is the bottom type, and a branch inferred `never` is the checker telling you it is unreachable.
 - **Refinements narrow on truthiness, `type(x) == "..."`, equality against a literal (which narrows to that singleton), and `assert`,** and compose through `and`/`or`/`not`. On Roblox types, **`IsA` refines too**, and `Instance.new` and `game:GetService` have their return types inferred, so an explicit annotation on those is redundant, never a defect.
-- **A method's `self` is not typed for you.** Luau does not share `self` across a class's methods, because a caller may pass anything as `self`, so each `function Class.method(self: Class, ...)` needs its own annotation. Luau's docs state the intent to restrict `:`-defined functions to a shared `self` type later; until then, do not read the repetition as a mistake.
+- **A method's `self` is not typed for you.** Luau does not share `self` across a class's methods, because a caller may pass anything as `self`, so each `function Class.method(self: Class, ...)` needs its own annotation. Luau decided not to add a shared `self` type (RFC #193), so the per-method annotation is the lasting form; do not read the repetition as a mistake.
 - **Read-only table members**: prefix a property or indexer with `read` to forbid writes through that type: `{ read x: number }` and `{ read [string]: Part }`. Use it on types handed to consumers that should only observe (config snapshots, replicated state views); it documents the contract and the checker enforces it, which is cheaper than a runtime guard. `write` exists as the mirror modifier. Requires the new solver for full enforcement, so treat it as **[Verify]** in old-solver projects.
 - **Extern types replace the old `class` tag.** Type declaration files now use `declare extern type`; the `declare class` and `extern class` spellings were removed. This only affects hand-written declaration files: ordinary gameplay code never declares extern types. Do not "fix" a project to the old spelling.
 - **User-defined type functions** run at analysis time and can build types programmatically: a `type function` body uses the `types` library (`types.unionof`, `types.singleton`, `types.newfunction`) and can inspect its inputs (`ty:is("table")`, `ty:properties()`). `keyof` is the documented built-in type function, taking a table type and producing a union of singletons of its property names. `issubtypeof` is **not** a built-in of that kind: it is a method on a type inside a type function (`ty:issubtypeof(super)`), alongside `ty:is(tag)`. The type-function environment is restricted to a fixed set of globals (`assert`, `error`, `print`, `type`, `typeof`, `next`, `pairs`, `ipairs`, `getmetatable`, `setmetatable`, and the `math`/`table`/`string`/`bit32`/`utf8`/`buffer` libraries). These require the **new type solver**: see below for what that means today, and never flag their absence in old-solver projects ([false-positives.md](false-positives.md#typing-do-not-flag-the-project-for-tools-it-does-not-use)).
@@ -108,7 +108,7 @@ Where not to: State Management variables (they exist to change), and **existing 
 
 Upstream Luau implemented export-by-value semantics for modules, extending `export` beyond `export type`. Exported values are **`const` by default**, which is the RFC's stated motivation for introducing `const` at all: it prevents a module reassigning a binding internally while external consumers still observe the original value.
 
-**Status in Roblox Studio is [Verify].** Confirmed in upstream Luau; this skill could not confirm it is live in Studio. Until you verify it in the target place, keep using the standard `local Module = {} ... return Module` shape, which is unaffected and remains correct.
+**Status in Roblox: Studio Beta "Luau Modularity"** (date in [api-currency.md](api-currency.md#luau-language-and-libraries)), not live. Under it, `export` goes on a top-level `local`, `const`, `function` (`export function f()`, not `export local function`), or `type`; an exporting module cannot also `return` at top level, is frozen after it loads, and exports only at a module's top level. Cyclic requires load only when every module in the cycle exports, and a consumer gets a placeholder until loading finishes, so a top-level field read across the cycle can error. Never write it into shipping code: keep the standard `local Module = {} ... return Module` shape, which is unaffected and remains correct.
 
 ## What the sandbox removes
 
@@ -191,7 +191,7 @@ Code that follows the skill's normal rules (connect at setup time, react to even
 | `DateTime` | Storing, formatting, and parsing calendar timestamps (timezone-safe) |: |
 | `workspace:GetServerTimeNow()` | Client-server synchronized clock: lag compensation, synced countdowns |: |
 
-`tick()` is deprecated (timezone-dependent wall clock): replace it per the table.
+`tick()` is discouraged, not deprecated: Roblox documents its issues (timezone-dependent wall clock) without tagging it. Replace it per the table; the checker reports it as discouraged.
 
 ## Attributes
 
@@ -219,6 +219,7 @@ Studio also bolds the word after `TODO` in a comment, which makes `-- TODO fix t
 
 ### `@native` and native codegen
 
+- **Native codegen can be switched off by Roblox.** Staff disabled it while fixing issues ([api-currency.md](api-currency.md#luau-language-and-libraries)), so the attributes then compile nothing. Keep them in existing code and never remove them as a fix; do not claim or benchmark a native speedup until it is restored.
 - `--!native` for whole compute-heavy ModuleScripts, per [performance.md](performance.md#cpu): don't scatter it; it costs memory.
 - `--!optimize 2` instructs the compiler to apply maximum bytecode optimizations (inlining, constant folding, register allocation). Pair `--!native` with `--!optimize 2` in modules dedicated to heavy mathematical simulation, custom pathfinding, or batch raycast calculations.
 - The `@native` **function attribute** compiles just one function natively, finer-grained than the whole-script directive; prefer it when a single hot function qualifies. Because it is not recursive, a hot closure defined *inside* an `@native` function is not itself native; hoist it or annotate it separately.

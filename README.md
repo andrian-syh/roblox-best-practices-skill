@@ -92,21 +92,21 @@ Pass the level as the invocation argument or as an inline token anywhere in a me
 - **Diagnosis before a fix.** A reported symptom with no file named is narrowed, reproduced, and confirmed before anything is changed.
 - **Platform numbers.** Data store, memory store, messaging, HTTP, remote, and attribute limits, quoted from Roblox's published figures and kept apart from the skill's own heuristics.
 - **API checks, not recall.** Engine members are confirmed against the versioned API dump or an in-Studio probe. A member missing from the documentation site is reported as undocumented, not as nonexistent.
-- **Tooling safety.** Studio MCP preflight and irreversible operations, and for Script Sync, Rojo, Argon, Azul, and Lync, which side is the source of truth.
+- **Tooling safety.** Studio MCP preflight and irreversible operations, Open Cloud calls classified before they are sent and endpoints looked up in Roblox's docs before the agent asks you, and for Script Sync, Rojo, Argon, Azul, and Lync, which side is the source of truth.
 - **Team workflow.** Git alongside a place file, branch places, ownership of each tree, and the merge gate.
 
 The skill opens with an invariant card that the agent carries verbatim into any summary of a long session, so the rules survive context compaction.
 
 ## Reference map
 
-[`SKILL.md`](roblox-best-practices/SKILL.md) is the only file loaded on activation. It routes each task to the one reference it needs among 43 files under [`references/`](roblox-best-practices/references/).
+[`SKILL.md`](roblox-best-practices/SKILL.md) is the only file loaded on activation. It routes each task to the one reference it needs among 45 files under [`references/`](roblox-best-practices/references/).
 
 | Group | Files |
 |---|---|
 | Authoring | `templates`, `section-layout`, `style-rules`, `minimal-code`, `edge-cases`, `adaptive-mode`, `community-libraries`, `luau-language` |
 | Blueprints | `cases/data-economy`, `cases/monetization`, `cases/progression`, `cases/combat`, `cases/session-flow`, `cases/world-interaction`, `cases/client-infra` |
 | Patterns | `patterns/data`, `patterns/network`, `patterns/lifecycle`, `patterns/world` |
-| Depth | `performance`, `device-performance`, `security`, `monetization-policy`, `growth-apis`, `server-authority`, `limits-budgets`, `ui-crossplatform`, `genres` |
+| Depth | `performance`, `device-performance`, `security`, `monetization-policy`, `growth-apis`, `server-authority`, `limits-budgets`, `ui-crossplatform`, `ui-design`, `instances`, `genres` |
 | Process | `workflow`, `runtime-rules`, `review-checklist`, `false-positives`, `evaluation-matrix`, `diagnosis`, `verification`, `studio-mcp`, `open-cloud`, `external-editors`, `team-workflow`, `release-readiness`, `api-currency` |
 | Launch and live ops | `publishing`, `live-ops` |
 

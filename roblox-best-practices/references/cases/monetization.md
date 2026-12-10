@@ -26,17 +26,17 @@ Blueprints for anything involving Robux. Money bugs are the most expensive kind:
 ## Pass and subscription gating
 
 **Recognize:** "VIP", "game pass", "double coins", "subscription", "premium perk"
-**Dominant risk:** trusting a client claim of ownership, and stale entitlement after a mid-session purchase.
-**Server/client:** ownership is verified server-side and cached per session; the client may render a locked state but never enforces it.
+**Dominant risk:** trusting a client claim of ownership, and stale entitlement in either direction: a mid-session purchase not applied, or a pass free trial or refund that ended while a cached or saved `true` keeps the perk.
+**Server/client:** ownership is checked server-side each time access matters; the client may render a locked state but never enforces it.
 **Assembly:**
-1. Check ownership server-side on join (`UserOwnsGamePassAsync` or the subscription status API), wrapped in `pcall`.
-2. Cache the result for the session so the check is not repeated per use.
-3. Invalidate and re-check on `PromptGamePassPurchaseFinished` and on subscription status change, so a mid-session purchase takes effect immediately.
-4. Gate the **effect** server-side at the point of use, not only in the UI.
-5. Handle lapse for subscriptions: entitlement can end mid-session.
-**Never:** accept a client-sent "I own this" · gate only in the UI · re-query the API on every perk use.
-**Failure modes:** an API failure on join silently treated as "does not own", stripping a paying player's perks. Distinguish "confirmed not owned" from "check failed"; on failure retry rather than downgrading.
-**Verify:** buy the pass mid-session and confirm the perk applies without a rejoin.
+1. Check pass access server-side with `UserOwnsGamePassAsync` (or the subscription status API) wrapped in `pcall`, on join, on spawn, and at the point of use. Roblox caches the result internally, so repeated calls are cheap and turn `false` when a trial ends ([passes](https://create.roblox.com/docs/production/monetization/passes#free-trials)).
+2. Apply pass benefits at runtime from that check. Never save them, and never store "owns pass" in data or a session table: no event fires when a trial ends.
+3. On `PromptGamePassPurchaseFinished`, apply the same runtime benefits as on join. It also fires with `purchaseSuccess = true` when a trial starts.
+4. Before any permanent grant (currency, saved unlock, one-time bonus), call `MarketplaceService:GetPassOwnershipAsync(player, passId)` and require `Owned`. `Active` is true for a purchase or a running trial and matches `UserOwnsGamePassAsync`. Anything a player keeps or spends belongs in a Developer Product.
+5. Gate the **effect** server-side at the point of use, not only in the UI. Handle subscription lapse: entitlement can end mid-session.
+**Never:** accept a client-sent "I own this" · gate only in the UI · cache or save pass ownership or its benefits · grant a permanent reward from `PromptGamePassPurchaseFinished` without `Owned`.
+**Failure modes:** a cached `true` that outlives a trial or refund; a gift flow that refuses a trial player because `UserOwnsGamePassAsync` is true (check the recipient's `Owned` instead). When a check fails, deny that access and check again at the next point of use rather than writing a "not owned" result anywhere.
+**Verify:** buy the pass mid-session and confirm the perk applies without a rejoin. In a Studio playtest a free trial lasts one hour: start one, let it expire, and confirm the perk ends and nothing was saved.
 **Deeper:** [monetization-policy.md](../monetization-policy.md#choosing-the-product-type)
 
 ## Randomized rewards (gacha, loot boxes, crates)

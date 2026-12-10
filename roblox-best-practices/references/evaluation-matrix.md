@@ -48,7 +48,7 @@ Evaluate systems against concrete, falsifiable technical indicators rather than 
 | **1. Security** | `OnServerEvent`/`OnServerInvoke` handlers and what each does before acting; `typeof` checks; a shared rate limiter or none; whether damage, currency, and cooldowns are computed server-side; secrets or hidden drop tables in `ReplicatedStorage` (disclosed paid odds belong there) | Remote handler call sites, `ServerScriptService`, `ReplicatedStorage` |
 | **2. Lifecycle** | `:Connect(` counts against teardown paths; `PlayerRemoving`/`CharacterRemoving`/`Destroying` handlers; per-player tables and whether each has a clear; a trove/maid or a bare bag | Every script that connects anything |
 | **5. Data safety** | `SetAsync` versus `UpdateAsync`; `pcall` and backoff around every store call; `BindToClose`; what happens when a load fails after its retries | The data module and every store call site |
-| **6. Structure** | Section layout; deprecated APIs (`wait`, `spawn`, `tick`, Body movers); one writer per piece of state; magic numbers; module contracts | Sampled representative scripts, not all of them |
+| **6. Structure** | Section layout; deprecated APIs (`wait`, `spawn`, Body movers) and discouraged `tick`; one writer per piece of state; magic numbers; module contracts | Sampled representative scripts, not all of them |
 
 **Session pass (dimensions 3 and 4 need a running place).** These cannot be read off source, and guessing them is how an audit loses credibility. The full tooling is in [performance.md](performance.md#measurement-never-optimize-blind); the minimum that supports a score:
 

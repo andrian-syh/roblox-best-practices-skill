@@ -81,7 +81,9 @@ From [publish games and places](https://create.roblox.com/docs/production/publis
 
 ## Audience gates: maturity and age tiers
 
-- **Complete the Maturity & Compliance Questionnaire before going public.** Without it, Roblox restricts the experience for every player ([content maturity](https://create.roblox.com/docs/production/promotion/content-maturity)).
+- **Complete the Maturity & Compliance Questionnaire before going public.** Without it, Roblox restricts the experience for every player ([content maturity](https://create.roblox.com/docs/production/promotion/content-maturity)). A game with no age-restricted content answers one confirmation question instead, is labeled Content May Vary, and reaches 16+ in most regions; reaching under-16 tiers still needs the full questionnaire.
+- **Publish states are Playtest and Public.** Playtest is for editors and invited playtesters; up to 10 early testers (friends, or Group members for a group game, age-checked and 9 or older) join from Studio > Collaborate > Manage collaborators > Early testers, or Creator Hub > Configure > Permissions. Test there before going Public.
+- **Kids and Select in Australia need an accepted IARC rating** (date in [api-currency.md](api-currency.md#publishing-platform-state)); Roblox pre-fills it, the creator reviews and accepts, or the game may leave the Kids and Select catalog there.
 - The label sets the ceiling on reach:
 
 | Label | Reachable tiers |
@@ -92,7 +94,7 @@ From [publish games and places](https://create.roblox.com/docs/production/publis
 | Restricted | ID-verified 18+ only |
 
 - **A new experience first reaches only age-checked players aged 16 and over.** Reaching 16+ needs an age-checked creator account in good standing that is at least 2 days old.
-- **Reaching players under 16** needs, on top: identity verification, 2-Step Verification, a Minimal, Mild, or Moderate rating, two consecutive months of Roblox Plus or Premium or a refundable publishing fee, and passing an evaluation. The evaluation releases to 16+, checks bots against real players hourly, runs a safety review, and then needs a threshold of plays by highly engaged age-checked players inside a window, tracked in the Audience Reach dashboard ([Kids and Select](https://create.roblox.com/docs/production/publishing/kids-and-select)). **[Verify]** the threshold and the expedited-review fee: the docs and a staff post disagree ([api-currency.md](api-currency.md#publishing-platform-state)).
+- **Reaching players under 16** needs, on top: identity verification, 2-Step Verification, a Minimal, Mild, or Moderate rating, two consecutive months of Roblox Plus or Premium or a refundable publishing fee, and passing an evaluation. The evaluation releases to 16+, checks bots against real players hourly, runs a safety review, and then needs 100 unique plays by highly engaged age-checked players within 60 days, tracked in Creator Hub > Publish Settings > Manage Audience. A one-time, refundable expedited review fee of 50,000 Robux skips the wait ([Kids and Select](https://create.roblox.com/docs/production/publishing/kids-and-select); dated in [api-currency.md](api-currency.md#publishing-platform-state)).
 - For a genre with a young audience, plan the evaluation as part of the launch, not after it. The first weeks of players are 16+, so the Ads Manager Engagement objective and marketing aimed at older players are the official ways to reach the threshold.
 - Free-form user creation is for 16+ only; social hangouts are 16+, or 18+ ID-verified when they have private spaces.
 - **One country can lose a game.** On a legal request Roblox can make a game undiscoverable and unplayable in a single country, leaving every other country and its analytics unchanged ([regional content availability](https://create.roblox.com/docs/production/promotion/regional-content-availability)). Players vanishing from one country with nothing broken is this before it is a bug.
