@@ -16,8 +16,8 @@ Security fixes are released for the current minor version only.
 
 | Version | Supported |
 |---|---|
-| `2.8.x` | Yes |
-| `< 2.8.0` | No. Run the installer again to upgrade |
+| `3.0.x` | Yes |
+| `< 3.0.0` | No. Run the installer again to upgrade |
 
 ## Report a vulnerability
 

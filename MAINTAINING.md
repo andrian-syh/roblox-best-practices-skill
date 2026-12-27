@@ -1,34 +1,35 @@
 # Maintaining
 
-How content moves into this repository and how a release is cut. For contributors, see [Contributing](README.md#contributing).
+How guidance moves into this repository, and how a release is cut. For contributors, see [Contributing](README.md#contributing).
 
-## Source of the content
+## Where the content comes from
 
-Guidance is written in [roblox-optimum](https://github.com/andrian-syh/roblox-optimum) first, in its `best-practices` skill. This repository receives it in batches, every few roblox-optimum releases. The two repositories share no code and no runtime dependency: a port is a one-way copy, and nothing here reads roblox-optimum at install or run time.
+The references are written in [roblox-optimum](https://github.com/andrian-syh/roblox-optimum), in the skills `eng-luau` and `studio-ops`, and arrive here in batches. A port is a one-way copy. Nothing here reads roblox-optimum when a user installs or runs the skill.
 
 ## Port from roblox-optimum
 
-1. Check out roblox-optimum at the release tag you are porting, next to this repository.
-2. Create a branch here, for example `port/optimum-1.11.5`.
-3. Copy the references:
+1. Check out roblox-optimum at the version you port, next to this repository, and create a branch here.
+2. Run the port:
 
    ```bash
    node scripts/port-from-optimum.mjs ../roblox-optimum
    ```
 
-   The script reads roblox-optimum and never writes to it. It replaces `roblox-best-practices/references/`, then lists every line that names a part only roblox-optimum has, and prints a summary of how the two `SKILL.md` files differ.
-4. Check each listed line. Since roblox-optimum 1.13.2 the shared references are written to work in both repositories, so a port copies them unchanged. A listed line is correct when it names a reference file rather than a sibling skill, and mentions roblox-optimum only as an optional add-on ("where installed"). Any other listed line is a regression: fix it in roblox-optimum first, then port again. Never keep a local rewrite in this repository, because the next port overwrites it.
-5. Merge `SKILL.md` by hand. Keep `name: roblox-best-practices`, keep the review, Studio MCP, and external-editor routing that roblox-optimum moves to sibling skills, and take every other change.
-6. Run `python scripts/validate-skill.py` until it passes.
-7. Run the [evaluations](evaluations/README.md) and update any scenario whose expected behaviour the port changed.
+   It replaces `roblox-best-practices/references/`, turns pointers to sibling skills into links, adds tables of contents, and rewrites the sentences listed in `REWRITES` that need a tool of the plugin.
+3. Clear what the script reports. It exits with `1` when a line still needs the plugin, or when a sentence in `REWRITES` changed upstream. Fix a wrong or unclear line in roblox-optimum, and add only a plugin-specific sentence to `REWRITES`. Never edit a file in `references/`, because the next port replaces it.
+4. Merge `SKILL.md` by hand. Take the invariant card from `AGENTS.md` of roblox-optimum, except the line on tool directives, which names no roblox-optimum directive here. Link every new reference.
+5. Run `npm test`, then the [evaluations](evaluations/README.md). Update a scenario whose expected behavior changed.
+6. Update the number of references in the README.
 
-## Refresh the engine baseline
+On Windows, compare `git diff --name-only` with `git diff --ignore-cr-at-eol --name-only`, and restore a file whose only change is its line endings.
 
-`roblox-best-practices/references/api-currency.md` holds the only dated facts in the skill. Refresh it as part of a port, not independently, so the two repositories do not drift. The validator rejects a year in any other file.
+## Dates and engine versions
+
+Only `references/currency/` may hold a year. Each page there starts with a `Snapshot:` line that names the engine and Luau versions it was checked against. The weekly [Staleness workflow](.github/workflows/staleness.yml) reads those lines and the "Ported from roblox-optimum" line in the changelog, and opens an issue when upstream is newer. Refresh a fact in roblox-optimum, so that both repositories agree.
 
 ## Release
 
-1. Choose the version under [Semantic Versioning](https://semver.org/spec/v2.0.0.html). A change to the invariant card or to required behaviour is major; new guidance is minor; corrections are patch.
-2. Set it in `package.json` (`npm version X.Y.Z --no-git-tag-version`), in the `*Skill version*` line of `SKILL.md`, and in `metadata.version`. The validator fails if they differ.
-3. Move `## [Unreleased]` in [CHANGELOG.md](CHANGELOG.md) into a dated version section, name the roblox-optimum version it was ported from, and add the compare link at the bottom.
-4. Merge to `main`, tag `vX.Y.Z`, and push the tag. The fallback installers download the newest tag, so a tag is what users receive.
+1. Choose the version by [Semantic Versioning](https://semver.org/spec/v2.0.0.html): major for a change to the invariant card or to required behavior, minor for new guidance, patch for corrections.
+2. Set it with `npm version X.Y.Z --no-git-tag-version`, which also updates the lock file. Set it in the `*Skill version*` line and `metadata.version` of `SKILL.md`, and in the supported versions of [SECURITY.md](SECURITY.md). `npm test` fails when `SKILL.md` differs.
+3. Move `## [Unreleased]` in [CHANGELOG.md](CHANGELOG.md) to a dated section, start it with "Ported from roblox-optimum X.Y.Z", and add the compare link.
+4. Merge to `main`, wait for CI, tag `vX.Y.Z`, and push the tag. The installers download the newest tag, so users receive it at once.

@@ -8,6 +8,47 @@ From 2.0.0, skill content is ported from [roblox-optimum](https://github.com/and
 
 ## [Unreleased]
 
+## [3.0.0] - 2026-12-27
+
+Ported from roblox-optimum 2.2.0, with corrections that follow there in the next release. The references match engine 751 and Luau 0.751, and the rules for saved data and purchases are stricter. This is a major version because the invariant card changed.
+
+### Added
+
+- Added `open-cloud-workflows.md`: live errors, sessions, and logs, test servers without Studio, releases, localization, and API keys.
+- Added a short path from a request to a proven feature to `SKILL.md`, with at most three questions and a playtest at the end.
+- Added two evaluation scenarios, for a developer product and for a player action on every device.
+- Added pre-roll ads to the round flow, the "Use hitbox" detection mode, Animation Graphs, and the limits of text submissions.
+- Added the deprecated members and changed facts that roblox-optimum recorded for engine 751 and Luau 0.751.
+
+### Changed
+
+- Changed the invariant card: `BindToClose` waits until every save has finished, and a purchase and its `PurchaseId` are saved in the same write.
+- Changed `tick()` in the invariant card from deprecated to discouraged.
+- Changed the input guidance: every player action gets touch, keyboard, and gamepad, and an on/off action ends in the right state.
+- Changed the purchase guidance to check the receipt against the stored data, so that a grant on another server counts.
+- Changed the save guidance to keep one writer for each key when a new module replaces an old script.
+- Changed the inventory guidance to give saved tools back on rejoin and on each respawn.
+- Changed the daily reward guidance to cover an `UpdateAsync` callback that runs twice.
+- Changed `team-workflow.md` to Roblox's file-based workflows, with a separate game for each environment.
+- Changed place publishing to `PATCH /assets/v1/assets/{placeId}` with the `universe:publish` scope.
+- Changed `SKILL.md` to about 4,100 tokens, from about 5,200, with one line for each reference.
+- Split five long references: `luau-runtime.md`, `performance-profiling.md`, `studio-mcp-safety.md`, `false-positives-regression.md`, and the API baseline.
+
+### Removed
+
+- Removed `api-currency.md`. Its content is now in four pages under `references/currency/`, by subject.
+
+### Fixed
+
+- Fixed the save template, which let a server close while a save from `PlayerRemoving` was still running.
+- Fixed `BatchGetAsync`: only `OrderedDataStore` supports it, and a standard `DataStore` throws.
+- Fixed joint offsets: write `Transform` after the Animator, and never in `BindToAnimation`.
+- Fixed text filtering at display time, which throws when the author has left the server.
+- Fixed `RemoteEvent` overload: excess events are delayed, not discarded.
+- Fixed the user restriction limit, `AudioEmitter` falloff, frustum streaming, and which models SLIM skips.
+- Fixed the port script, which did not work with roblox-optimum 2.x.
+- Fixed the weekly staleness check for the new currency pages.
+
 ## [2.8.0] - 2026-12-10
 
 Ported from roblox-optimum 1.22.0. The references now match engine 750 and Luau 0.749, and an agent unsure whether an Open Cloud endpoint exists checks Roblox's docs before it tells you so or asks you anything.
@@ -728,7 +769,8 @@ _First release._
 - Add references for templates, patterns, performance, security and monetisation, UI and testing, genres, adaptive mode, and community libraries.
 - Add an npx installer (`bin/cli.js`) and PowerShell and shell installers, with an always-included Universal path and a searchable list of additional agents.
 
-[Unreleased]: https://github.com/andrian-syh/roblox-best-practices-skill/compare/v2.8.0...HEAD
+[Unreleased]: https://github.com/andrian-syh/roblox-best-practices-skill/compare/v3.0.0...HEAD
+[3.0.0]: https://github.com/andrian-syh/roblox-best-practices-skill/compare/v2.8.0...v3.0.0
 [2.8.0]: https://github.com/andrian-syh/roblox-best-practices-skill/compare/v2.7.0...v2.8.0
 [2.7.0]: https://github.com/andrian-syh/roblox-best-practices-skill/compare/v2.6.0...v2.7.0
 [2.6.0]: https://github.com/andrian-syh/roblox-best-practices-skill/compare/v2.5.0...v2.6.0
