@@ -10,7 +10,7 @@ From 2.0.0, skill content is ported from [roblox-optimum](https://github.com/and
 
 ## [3.0.0] - 2026-12-27
 
-Ported from roblox-optimum 2.2.0, with corrections that follow there in the next release. The references match engine 751 and Luau 0.751, and the rules for saved data and purchases are stricter. This is a major version because the invariant card changed.
+Ported from roblox-optimum 2.2.1. The references match engine 751 and Luau 0.751, and the rules for saved data and purchases are stricter. This is a major version because the invariant card changed.
 
 ### Added
 
