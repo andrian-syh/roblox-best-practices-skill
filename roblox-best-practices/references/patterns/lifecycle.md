@@ -6,7 +6,6 @@ What gets created, how it is torn down, and how it is reused instead of recreate
 
 - [Lifecycle & Cleanup](#lifecycle--cleanup)
 - [Character Lifecycle](#character-lifecycle)
-  - [Humanoid vs the Character Controller Library](#humanoid-vs-the-character-controller-library)
 - [Object Pooling](#object-pooling)
 
 ## Lifecycle & Cleanup
@@ -59,7 +58,7 @@ Characters respawn; players persist. Confusing the two lifetimes is a standing l
 
 ### Humanoid vs the Character Controller Library
 
-The **Character Controller Library (CCL)** reached **[GA]** ([api-currency.md](../api-currency.md#engine)). It reimplements character movement as configurable Luau on top of `ControllerManager` instead of hard-coded `Humanoid` behavior, adding ground friction, momentum conservation, and tunable acceleration curves.
+The **Character Controller Library (CCL)** reached **[GA]** ([currency/engine-physics-world.md](../currency/engine-physics-world.md)). It reimplements character movement as configurable Luau on top of `ControllerManager` instead of hard-coded `Humanoid` behavior, adding ground friction, momentum conservation, and tunable acceleration curves.
 
 **`Humanoid` is not deprecated.** This is an architectural *choice*, not a migration mandate: existing experiences keep working unchanged.
 

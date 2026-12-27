@@ -2,7 +2,7 @@
 
 Blueprints for persistence and the systems built directly on top of it. Each recipe gives recognition cues, assembly order, and the failure modes specific to that case. It does **not** restate the general rules: follow the cross-references for those.
 
-**Preflight for every case here:** identify the case → check ceilings in [limits-budgets.md](../limits-budgets.md) → fix the server/client split → decide whether a community library owns the concern ([community-libraries.md](../community-libraries.md)) → decide how you will verify it ([verification.md](../verification.md)).
+**Preflight for every case here:** identify the case, check ceilings in [limits-budgets.md](../limits-budgets.md), fix the server/client split, decide whether a community library owns the concern ([community-libraries.md](../community-libraries.md)), and decide how you will verify it ([verification.md](../verification.md)).
 
 ## Player data persistence
 
@@ -48,6 +48,7 @@ Blueprints for persistence and the systems built directly on top of it. Each rec
 3. Enforce capacity and stack limits server-side on every mutation.
 4. Replicate changes as **deltas** (added/removed/changed entries), not the whole inventory.
 5. Equip/unequip is an intent the server validates against ownership before applying.
+6. Give saved `Tool`s back in two places. `StarterGear` copies its contents to the `Backpack` at every spawn, so a clone there survives a respawn. The first character has often spawned before the load ends, so put a clone in the current `Backpack` as well, once.
 **Never:** trust a client-sent item id without an ownership check · send the entire inventory every change · let item definitions drift between a client copy and the server catalog.
 **Failure modes:** unbounded growth pushing the player payload toward the 4 MB key ceiling. Cap counts, prune expired entries, and measure the serialized size of a maxed-out inventory during design.
 **Verify:** fill an inventory to its cap, save, rejoin, and assert the payload round-trips intact.
@@ -59,7 +60,7 @@ Blueprints for persistence and the systems built directly on top of it. Each rec
 **Dominant risk:** duplication. Trading is the single most exploited system in Roblox economies; treat every step as hostile.
 **Server/client:** the entire trade state machine lives on the server. The client UI only reflects server state and sends intents.
 **Assembly:**
-1. Model an explicit server-side state machine: offer → both parties lock → both parties confirm → atomic swap → recorded.
+1. Model an explicit server-side state machine: offer, both parties lock, both parties confirm, atomic swap, recorded.
 2. **Re-validate ownership of every item at the moment of the swap**, not when it was offered. Anything can change in between.
 3. Any change to either side's offer resets both confirmations.
 4. Perform the swap as one server-side step with no yields inside it; if a yield is unavoidable, re-validate both inventories after resuming.

@@ -23,7 +23,7 @@ Every rule in this skill applies to every genre, but each genre has a **dominant
 - All currency/progress math on the server; the client only *displays*. Rebirth/prestige multipliers recomputed server-side from source data, never accepted from the client.
 - Offline/AFK progress: compute from timestamps (`os.time()` delta) on load, never from a client-reported duration.
 - Big numbers: past ~2^53 doubles lose integer precision, so use a big-number representation (mantissa+exponent) for display *and* storage before you get there.
-- Autosave every 2–5 min; these games have long sessions and crashes must not erase an hour. Do not go tighter than hourly *thinking* it buys backups: repeated writes to one key inside a UTC hour overwrite each other permanently, so version history keeps only the last of them ([limits-budgets.md](limits-budgets.md#data-stores)).
+- Autosave every 2 to 5 min; these games have long sessions and crashes must not erase an hour. Do not go tighter than hourly *thinking* it buys backups: repeated writes to one key inside a UTC hour overwrite each other permanently, so version history keeps only the last of them ([limits-budgets.md](limits-budgets.md#data-stores)).
 - Eggs, crates, luck boosts, and pity counters bought with Robux or purchased currency are paid random items: disclose every outcome and its odds before purchase, and build the `ArePaidRandomItemsRestricted` branch from day one ([monetization-policy.md](monetization-policy.md#paid-random-items)).
 - Update loops for hundreds of pets/generators: one staggered Heartbeat system iterating a table ([performance.md](performance.md) throttling), never a script or `while` loop per entity.
 
@@ -41,7 +41,7 @@ Every rule in this skill applies to every genre, but each genre has a **dominant
 
 **Dominant risk: latency & cheating.** Fairness perception decides retention.
 
-- Server-authoritative hits with *bounded lag tolerance*: validate the shot server-side (muzzle origin proximity, distance, line-of-sight, fire-rate via `os.clock()`, ammo) with a bounded lag allowance (e.g. rewind capped at 300–500 ms); a pure server raycast feels broken at 150 ms ping, but unbounded rewind enables artificial lag switches.
+- Server-authoritative hits with *bounded lag tolerance*: validate the shot server-side (muzzle origin proximity, distance, line-of-sight, fire-rate via `os.clock()`, ammo) with a bounded lag allowance (e.g. rewind capped at 300 to 500 ms); a pure server raycast feels broken at 150 ms ping, but unbounded rewind enables artificial lag switches.
 - Client predicts (muzzle flash, tracer, hit-marker immediately), server confirms (damage, kill). Reconcile visibly wrong predictions quietly.
 - `UnreliableRemoteEvent` for tracers/VFX/footsteps; reliable remotes for damage events.
 - Anti-cheat sanity checks ([security.md](security.md)): speed/teleport deltas, fire-rate caps, ammo accounting, all server-side.
@@ -85,7 +85,7 @@ Every rule in this skill applies to every genre, but each genre has a **dominant
 - Set network ownership explicitly: `vehicle:SetNetworkOwner(driver)` on enter, back to `nil` (server) or auto on exit. Unowned high-speed vehicles rubber-band.
 - Constraint-based vehicles (`CylindricalConstraint`, `SpringConstraint`, `VectorForce`): never legacy Body movers.
 - Race outcomes validated server-side from checkpoint-crossing order and timestamps; lap times measured on the server, displayed from the client.
-- `Workspace.ImprovedPhysicsReplication` **[GA]** takes the optimized server/client state-synchronization path ([api-currency.md](api-currency.md#engine)); test with Network Simulation at 100+ ms before shipping.
+- `Workspace.ImprovedPhysicsReplication` **[GA]** takes the optimized server/client state-synchronization path ([currency/engine-physics-world.md](currency/engine-physics-world.md)); test with the Network Simulator at 100+ ms before shipping.
 - Client-owned vehicle positions are cosmetic to other players: anti-cheat here means plausibility checks (max speed per vehicle class), not exact simulation.
 
 ## Horror / Story / Atmosphere
@@ -95,7 +95,7 @@ Every rule in this skill applies to every genre, but each genre has a **dominant
 - Lighting: prefer baked/local lighting moods per zone over global changes; changing many light properties per frame is expensive, so tween sparingly.
 - Audio: positional `AudioEmitter`/acoustic simulation where available; preload critical sounds (`ContentProvider:PreloadAsync`) at chapter starts, not mid-scare.
 - Cutscenes/camera: client-side on `PreRender`/camera scriptable mode; server only orchestrates *when*, never *how* the camera moves.
-- Event scripting: data-driven trigger zones (tags + attributes) → sequence runner module, not one script per scare.
+- Event scripting: data-driven trigger zones (tags + attributes) that start one sequence runner module, not one script per scare.
 - Monster AI server-side for authority, but telegraph movement client-side (animation lead-in) to hide latency.
 
 ## Social / Hangout / Roleplay
@@ -105,7 +105,7 @@ Every rule in this skill applies to every genre, but each genre has a **dominant
 - Avatars dominate memory/CPU: turn on SLIM avatars, cap simultaneously loaded accessories where SLIM does not apply, and profile with 30+ avatars in one place, not with 2 testers ([device-performance.md](device-performance.md#engine-levers-before-script-levers)).
 - Social hangouts reach only age-checked players 16 and over, or ID-verified 18+ when they have private spaces, so plan the audience before the launch ([publishing.md](publishing.md#audience-gates-maturity-and-age-tiers)).
 - Chat: `TextChatService` (never the legacy chat), channel setup server-side, filtering is automatic but *any* custom text display must go through `TextService:FilterStringAsync`: on the server, after submission, never per keystroke as the player types ([ui-crossplatform.md](ui-crossplatform.md#text-input-and-filtering)).
-- Voice/large servers: design POIs so 50–100 players spread out; density hotspots are the perf killer.
+- Voice/large servers: design POIs so 50 to 100 players spread out; density hotspots are the perf killer.
 - Matchmaking/instances: reserved servers (`TeleportAsync` with `TeleportOptions.ReservedServerId` set to a GUID; `ReserveServer`, `ReserveServerAsync`, and `ShouldReserveServer` are deprecated) for private rooms; `MemoryStoreService` for cross-server presence/queues; MessagingService for announcements.
 - Emotes/animations: pooled and event-driven; never a loop per player scanning state.
 

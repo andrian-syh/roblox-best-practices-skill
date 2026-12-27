@@ -119,7 +119,7 @@ The concrete payload of this file. Each left-hand entry is something agents rout
 | A hand-built backup system for player data | DataStore version history (`ListVersionsAsync`, `GetVersionAsync`) ([patterns/data.md](patterns/data.md#data-persistence)) |
 | A hand-rolled guess at how much request budget is left | `DataStoreService:GetRequestBudgetForRequestType()` |
 
-Availability of the newer entries is recorded in [api-currency.md](api-currency.md). If an API is not available in the target environment, fall back to the stable equivalent rather than treating the gap as licence to build a framework.
+Availability of the newer entries is recorded in [currency/engine-physics-world.md](currency/engine-physics-world.md). If an API is not available in the target environment, fall back to the stable equivalent rather than treating the gap as licence to build a framework.
 
 ## Searching the project first
 
@@ -128,7 +128,7 @@ Rung 2 requires evidence, not memory:
 - Grep for the concept before writing it: the function name you were about to use, plus one or two synonyms.
 - Look in the obvious homes: a `Shared`, `Common`, `Util`, or `Modules` folder, and whatever the project's own convention is.
 - If you find something close but imperfect, **extend or call it** rather than writing a parallel version. If it genuinely cannot serve, say so when you present the work.
-- In Studio-native or MCP environments, use the script search and grep tools rather than guessing ([studio-mcp.md](studio-mcp.md#capability-map)).
+- In Studio-native or MCP environments, use the script search and grep tools rather than guessing ([studio-mcp.md](studio-mcp.md)).
 
 ## Density rules
 
@@ -152,9 +152,9 @@ Two opposite anti-goals matter just as much. **A function that is short because 
 
 The density rules govern what gets written. These govern what is still there when the work is handed over, which is a different failure and the one an agent is most prone to. The measured signature of machine-written code is not bad logic but **leftovers**: dead bindings, redundant branches, and scaffolding that outlived its purpose.
 
-- **No unused bindings.** A local, a parameter, a `require`, or a function nothing calls is dead the moment it ships. Delete it rather than leaving it for the linter (`LocalUnused`, `FunctionUnused`, `ImportUnused`: [luau-language.md](luau-language.md#the-linters-vocabulary)). Deleting an unused *parameter* changes a signature: check the callers first.
+- **No unused bindings.** A local, a parameter, a `require`, or a function nothing calls is dead the moment it ships. Delete it rather than leaving it for the linter (`LocalUnused`, `FunctionUnused`, `ImportUnused`: [luau-language.md](luau-runtime.md#the-linters-vocabulary)). Deleting an unused *parameter* changes a signature: check the callers first.
 - **No placeholders in delivered code.** `-- TODO`, `-- implement this`, an empty function body standing in for logic, a hard-coded id or sample table meant to be replaced. Either build it or say plainly that it is not built; a stub that looks finished is worse than a gap the user can see.
-- **No leftover debug output.** `print` calls added while working come out before the hand-off. Logging that the feature genuinely needs is a deliberate line with context, not a bare value ([performance.md](performance.md#measurement-never-optimize-blind)).
+- **No leftover debug output.** `print` calls added while working come out before the hand-off. Logging that the feature genuinely needs is a deliberate line with context, not a bare value ([performance.md](performance-profiling.md#measurement-never-optimize-blind)).
 - **No second version of the same thing.** The older function, the commented-out block, the variant kept "just in case": a reader cannot tell which one is live. Version control holds the previous version already.
 
 Applies to code this pass wrote. Leftovers already in the file belong to whoever wrote them: report them, never silently sweep them up ([SKILL.md](../SKILL.md#user-authority)).
@@ -173,7 +173,7 @@ Non-trivial logic ships with the smallest thing that fails when the logic breaks
 
 What that check is depends on the project, and none of it means adding a framework the project does not run:
 
-- Pure logic in a ModuleScript is unit-testable as it stands, which is a reason to keep it pure ([verification.md](verification.md#unit-testable-architecture-framework-agnostic)).
+- Pure logic in a ModuleScript is unit-testable as it stands, which is a reason to keep it pure ([verification.md](verification.md)).
 - Behaviour that only exists in a running place is proved in a playtest instead, by [verification.md](verification.md).
 - A project already running TestEZ or Jest-Lua gets its check in that project's idiom, not a second one.
 

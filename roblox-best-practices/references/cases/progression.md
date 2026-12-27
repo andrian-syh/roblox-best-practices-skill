@@ -2,7 +2,7 @@
 
 Blueprints for systems that compare players or gate rewards on time. Both are ordinary-looking systems with sharp, well-known edges.
 
-**Preflight:** identify the case → check ceilings ([limits-budgets.md](../limits-budgets.md)) → fix the server/client split → check for a library overlay ([community-libraries.md](../community-libraries.md)) → decide how you will verify it ([verification.md](../verification.md)).
+**Preflight:** identify the case, check ceilings ([limits-budgets.md](../limits-budgets.md)), fix the server/client split, check for a library overlay ([community-libraries.md](../community-libraries.md)), and decide how you will verify it ([verification.md](../verification.md)).
 
 ## Leaderboards
 
@@ -30,10 +30,10 @@ Blueprints for systems that compare players or gate rewards on time. Both are or
 1. Store the **last claim timestamp** with `os.time()` (persistent Unix epoch) in the player's data.
 2. On load, compute elapsed time as `os.time() - lastClaim` on the **server**, and derive eligibility or offline earnings from that.
 3. Clamp offline accrual to a maximum window so a long absence cannot mint an unbounded reward.
-4. Write the new timestamp and the granted amount in the same save as the reward.
+4. Write the new timestamp and the granted amount in the same save as the reward. The `UpdateAsync` callback can run twice when two servers claim at once: clear the captured reward on its first line, or a refused second run still pays ([patterns/data.md](../patterns/data.md#data-persistence)).
 5. For streaks, store the streak counter alongside the timestamp and evaluate continuity server-side.
 **Never:** accept a client-reported duration or date · use `tick()` or `time()` for anything persisted · grant before persisting the new timestamp.
 **Failure modes:** granting the reward, failing to save, and letting the player rejoin to claim again. Persist the timestamp first, or grant and persist atomically in one save.
 **Budget:** these run on join for every player, so keep them inside the same load/save round-trip as player data rather than adding separate store calls.
 **Verify:** claim, force a shutdown before autosave, rejoin, and confirm the reward cannot be claimed twice.
-**Deeper:** [luau-language.md](../luau-language.md#time-apis-one-job-each) · [genres.md](../genres.md#simulator--tycoon--idle)
+**Deeper:** [luau-language.md](../luau-runtime.md#time-apis-one-job-each) · [genres.md](../genres.md#simulator--tycoon--idle)

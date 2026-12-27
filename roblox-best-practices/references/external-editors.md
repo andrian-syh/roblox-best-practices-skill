@@ -30,7 +30,7 @@ Roblox code can be authored in any editor through several sync tools that disagr
 Two rules follow:
 
 - **Never assume a write to disk has reached the place.** Say which side you wrote to and what the other side needs to see it: under Rojo, the serve session pushes it; under Script Sync, Studio should already show it, so confirm before a playtest; under Azul 2.0 or later, a live session carries file creates, moves, and deletes into Studio.
-- **Never start, stop, or reconfigure a sync session on your own initiative.** A `--destructive` flag, a `syncback`, or turning off `Keep Unknowns` can delete instances that exist only in the place ([studio-mcp.md](studio-mcp.md#irreversible-operations) applies the same rule to MCP writes).
+- **Never start, stop, or reconfigure a sync session on your own initiative.** A `--destructive` flag, a `syncback`, or turning off `Keep Unknowns` can delete instances that exist only in the place ([studio-mcp.md](studio-mcp-safety.md#irreversible-operations) applies the same rule to MCP writes).
 
 ## Detecting the environment from disk
 
@@ -50,7 +50,7 @@ Two rules follow:
 
 ## Studio Script Sync
 
-Roblox's own feature, generally available, with no plugin or CLI. In the Explorer, right-click an instance, choose **Sync to…**, and pick a local directory. Studio resumes the sync on restart.
+Roblox's own feature, generally available, with no plugin or CLI. In the Explorer, right-click a folder, choose **Script Sync > Sync with Directory…**, and pick a local directory. Prefer a folder over single scripts, so new and renamed children sync by themselves. Studio resumes the sync on restart.
 
 **It syncs only `Script`, `LocalScript`, `ModuleScript`, and `Folder`.** A `Model`, `Part`, or `RemoteEvent` in the synced tree is not on disk.
 
@@ -58,12 +58,14 @@ Roblox's own feature, generally available, with no plugin or CLI. In the Explore
 |---|---|
 | `name.luau` | `ModuleScript` |
 | `name.server.luau` | `Script`, `RunContext = Server` |
-| `name.client.luau` or `name.local.luau` | `LocalScript` |
+| `name.client.luau` | `Script`, `RunContext = Client` |
+| `name.local.luau` | `LocalScript` |
 | `name.legacy.luau` | `Script`, `RunContext = Legacy` |
 | `name.plugin.luau` | `Script`, `RunContext = Plugin` |
 | a directory | `Folder` |
+| `name/init.*.luau` | a script with children, its type set by the same suffixes |
 
-**Data-loss trap, from Roblox's docs:** the sync ignores attributes and tags on a synced script, so they can be lost. Before syncing a tree, check whether its scripts carry tags or attributes the game reads ([patterns/world.md](patterns/world.md#behavior-binding-works-with-any-framework)).
+**Data-loss trap, from Roblox's docs:** the sync ignores attributes and tags on a synced script, so they can be lost. Before syncing a tree, check whether its scripts carry tags or attributes the game reads ([patterns/world.md](patterns/world.md)).
 
 Other limits:
 
@@ -79,9 +81,9 @@ For a full IDE, Roblox's answer is Script Sync plus the **Luau LSP** VS Code ext
 
 ## Rojo
 
-Filesystem-first: the project on disk defines the place, and `rojo serve` pushes it into Studio through the Rojo plugin, whose major version must match the CLI. **Use Rojo 7.7.1 or later.** `Content` values (the `MeshContent`, `TextureContent`, `ImageContent` properties Studio now saves, [api-currency.md](api-currency.md#engine)) are supported from 7.5.0; 7.7.1 adds Windows path and plugin fixes on top. Install the plugin with `rojo plugin install`, which also upgrades it. `rojo serve` listens on `127.0.0.1:34872` and checks request origins; binding it to a network address exposes the session, so keep the default.
+Filesystem-first: the project on disk defines the place, and `rojo serve` pushes it into Studio through the Rojo plugin, whose major version must match the CLI. **Use Rojo 7.7.1 or later, and 7.8.0 or later for `rojo upload`,** which moved to the current publishing endpoint and changed the API key scopes ([team-workflow.md](team-workflow.md#shipping)). `Content` values (the `MeshContent`, `TextureContent`, `ImageContent` properties Studio now saves, [currency/engine-physics-world.md](currency/engine-physics-world.md)) are supported from 7.5.0; 7.7.1 adds Windows path and plugin fixes on top. Install the plugin with `rojo plugin install`, which also upgrades it. `rojo serve` listens on `127.0.0.1:34872` and checks request origins; binding it to a network address exposes the session, so keep the default.
 
-**`rojo upload --cookie` takes a `.ROBLOSECURITY` cookie, an account credential.** Never put one in a proposed command, script, config file, repository, or chat. A leaked cookie is a full account takeover that a password change does not revoke. In CI it belongs only in the runner's secret store ([security.md](security.md#threat-model-assume-all-of-these-exist)).
+**`rojo upload --cookie` takes a `.ROBLOSECURITY` cookie, an account credential.** Never put one in a proposed command, script, config file, repository, or chat. A leaked cookie is a full account takeover that a password change does not revoke. In CI it belongs only in the runner's secret store ([security.md](security.md)).
 
 What to know when reading a Rojo project:
 
@@ -135,7 +137,7 @@ Studio-first: the DataModel is authoritative and Azul mirrors it into a local di
 ## Other sync and build tools
 
 - **Lync**: filesystem-first, and syncs **all content, not only scripts**: models, properties, attributes, tags, collision groups, terrain. **Its script class comes from a comment inside the file:** `--@script:server`, `--@script:client`, `--@localscript`, `--@disabled`. **Never delete or reorder these;** the ban on in-body comments does not reach them, because they are configuration in comment syntax. `LYNC BUILD` is documented but unavailable.
-- **Lune**: a standalone Luau runtime for build post-processing, release automation, and pure-logic tests in CI ([verification.md](verification.md#rojo--filesystem-environments)). It supersedes **Remodel**; a project still on Remodel is dated, not broken. Before proposing a Lune script, say two things: **it has full access to the machine** with no sandbox, so never run one you did not read; and **`roblox.getAuthCookie()` reads the user's real `.ROBLOSECURITY`**, which is never printed, logged, written, or sent ([security.md](security.md#threat-model-assume-all-of-these-exist)). Its `roblox` library serializers take file *contents*, not paths, and its Instance API is a documented subset (no `Instance.new` parent argument), so check its API-status page before assuming engine parity. Use 0.11.1 or later for `net.request` with untrusted input.
+- **Lune**: a standalone Luau runtime for build post-processing, release automation, and pure-logic tests in CI ([verification.md](verification.md#rojo--filesystem-environments)). It supersedes **Remodel**; a project still on Remodel is dated, not broken. Before proposing a Lune script, say two things: **it has full access to the machine** with no sandbox, so never run one you did not read; and **`roblox.getAuthCookie()` reads the user's real `.ROBLOSECURITY`**, which is never printed, logged, written, or sent ([security.md](security.md)). Its `roblox` library serializers take file *contents*, not paths, and its Instance API is a documented subset (no `Instance.new` parent argument), so check its API-status page before assuming engine parity. Use 0.11.1 or later for `net.request` with untrusted input.
 - **rbxmk**: a Lua (not Luau) tool for transforming Roblox files. Its README says testing is incomplete and advises backups; repeat that, and never point it at the only copy of a place. Prefer Lune for new work.
 - **darklua** (require conversion, bundling, minification) and **Tarmac** (uploads images and generates asset id modules) are build steps.
 
@@ -143,7 +145,7 @@ Studio-first: the DataModel is authoritative and Azul mirrors it into a local di
 
 None of these sync anything. Roblox lists several on its third-party tools page with the caveat that **none is maintained by Roblox and any can stop working**.
 
-- **Rokit**: pins tool versions per project in `rokit.toml` and also reads `aftman.toml` and `foreman.toml`. Prefer it for new setups; an existing Aftman or Foreman manifest is not a defect, and migrating it is not your call. **Read the manifest before reasoning about any other tool**: its pinned versions settle which project-file shape and CLI flags apply ([api-currency.md](api-currency.md#how-to-verify-the-toolbox)).
+- **Rokit**: pins tool versions per project in `rokit.toml` and also reads `aftman.toml` and `foreman.toml`. Prefer it for new setups; an existing Aftman or Foreman manifest is not a defect, and migrating it is not your call. **Read the manifest before reasoning about any other tool**: its pinned versions settle which project-file shape and CLI flags apply ([currency/engine-physics-world.md](currency/engine-physics-world.md)).
 - **Wally**: the common package manager. **Commit `wally.lock`.** Stable Wally has no `--locked` flag, so CI runs `wally install` and fails if the lockfile changed (`git diff --exit-code wally.lock`). **`realm` is a security boundary:** `shared` packages replicate to clients, so a `server`-realm package mapped into `ReplicatedStorage` is readable by every exploiter, a real finding. **Trap:** Wally's generated thunks do not re-export types, so the language server reports errors in correct code; fix it with `wally-package-types` after generating a sourcemap. Diagnose this before treating a package type error as real. **pesde** is the main alternative. Never migrate a package manager unasked ([community-libraries.md](community-libraries.md)).
 - **Luau LSP**: reads `sourcemap.json` to resolve the DataModel and preloads Roblox type definitions. A missing or stale sourcemap causes most "the LSP says this doesn't exist" reports: regenerate it before treating the complaint as a type error. Its Studio companion plugin covers instances no build knows about.
 - **StyLua** (formatter, `-- stylua: ignore` for a block) and **selene** (linter, `std = "roblox"`): **whatever they are configured to do outranks this skill's formatting preferences** for that project.
@@ -166,8 +168,8 @@ None of these sync anything. Roblox lists several on its third-party tools page 
 | A file created or deleted on disk changes nothing in Studio | Azul before 2.0 | update Azul, do it in Studio, or import with `azul build`/`azul push` |
 | Instances disappear after connecting | `Keep Unknowns` off, `$ignoreUnknownInstances`, or `--destructive` | restore from the saved place; these are opt-in destructive settings |
 | Tags or attributes lost on a script | Script Sync ignores both | keep tag-bound configuration off the script instance |
-| The language server flags real APIs as unknown | stale or missing `sourcemap.json` | regenerate it; not an engine-fact question ([api-currency.md](api-currency.md)) |
-| Terrain, `MeshId`, or `HttpEnabled` will not sync | the plugin API cannot set them | change them in Studio |
+| The language server flags real APIs as unknown | stale or missing `sourcemap.json` | regenerate it; not an engine-fact question ([currency/engine-physics-world.md](currency/engine-physics-world.md)) |
+| Terrain or `HttpEnabled` will not sync, or a changed `MeshPart` lost its references | the plugin API cannot set them; Rojo recreates the `MeshPart` instead | change them in Studio, and re-link the references |
 | Two teammates overwrite each other | both syncing and editing the same script | one owner per synced tree |
 | A `.luau` file regenerates after editing | roblox-ts or darklua output | edit the source, not the artifact |
 | A Lune script errors on an API that works in Studio | Lune implements a subset of the Instance API | check its API-status page |

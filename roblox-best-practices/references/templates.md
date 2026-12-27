@@ -131,6 +131,7 @@ local RETRY_BASE_DELAY = 1
 -- | State Management | --
 local store = DataStoreService:GetDataStore(STORE_NAME)
 local sessions: { [Player]: { data: { [string]: any }, saveable: boolean } } = {}
+local runningSaves = 0
 
 local PlayerData = {}
 
@@ -200,39 +201,30 @@ function PlayerData.Save(player: Player): boolean
 		return false
 	end
 
-	return withRetry(function()
+	runningSaves += 1
+
+	local ok = withRetry(function()
 		store:UpdateAsync(`player_{player.UserId}`, function()
 			return session.data
 		end)
 	end)
+
+	runningSaves -= 1
+
+	return ok
 end
 
 --[[
-	Persists the data of every active player, returning only once each save has finished.
+	Persists the data of every active player, returning only once no save is left running,
+	including those that began before this call.
 ]]
 function PlayerData.SaveAll()
-	local players = {}
-
 	for player in sessions do
-		table.insert(players, player)
+		task.spawn(PlayerData.Save, player)
 	end
 
-	local remaining = #players
-	local caller = coroutine.running()
-
-	for _, player in players do
-		task.spawn(function()
-			PlayerData.Save(player)
-			remaining -= 1
-
-			if remaining == 0 and coroutine.status(caller) == "suspended" then
-				task.spawn(caller)
-			end
-		end)
-	end
-
-	if remaining > 0 then
-		coroutine.yield()
+	while runningSaves > 0 do
+		task.wait()
 	end
 end
 
@@ -291,7 +283,7 @@ updateCoinDisplay()
 
 - The ModuleScript's table (`local PlayerData = {}`) lives at the end of State Management; static data assigned to it (like `Defaults`) may be set in INITIALIZATION.
 - `table.pack`/`table.unpack` in `withRetry` is acceptable here because retries are rare-path; never do this in a hot loop.
-- The LocalScript reads state via Attributes rather than a RemoteEvent: prefer attribute/tag replication for simple state; reserve remotes for actions. An attribute on the `Player` replicates to every client, which suits coins shown on a leaderboard anyway; state the design keeps private goes to its owner through a targeted remote ([performance.md](performance.md#network)).
+- The LocalScript reads state via Attributes rather than a RemoteEvent: prefer attribute/tag replication for simple state; reserve remotes for actions. An attribute on the `Player` replicates to every client, which suits coins shown on a leaderboard anyway; state the design keeps private goes to its owner through a targeted remote ([performance.md](performance-profiling.md#network)).
 - Every declared Service/Module/Object/constant in these templates is used. Copy that discipline and declare only what the script needs.
 - Bare `WaitForChild` is fine for containers that always replicate (ReplicatedStorage, PlayerGui). For `workspace` descendants under StreamingEnabled, use a timeout or a CollectionService tag signal instead ([patterns/network.md](patterns/network.md#streaming-streamingenabled)).
 - The Documentation Comments here model this skill's default style ([section-layout.md](section-layout.md#documentation-comments-the-default-style-and-how-it-flexes)). It is a **default, not a mandate**: a project that documents with Moonwave `--[=[ ]=]` or `---` blocks keeps its own form, and you match it. Three properties survive any style and are the ones to copy:
@@ -300,4 +292,4 @@ updateCoinDisplay()
   - **Moonwave tag syntax.** `@param <name> <type> -- <description>` and `@return <type> -- <description>`, present only where they say something the signature does not. The blocks with no tags are correct: their signatures already speak for themselves.
 - **No in-body comments.** The templates carry zero prose comments inside any body: the "players already present" case lives in `onPlayerAdded`'s description and the loop's own shape (`GetPlayers` sweep through the same join path), not in a note beside it. That is the standard everywhere: when a statement seems to need a note, rename or restructure until it does not, and put contract-level reasoning in the block above ([section-layout.md](section-layout.md#in-body-comments-banned-self-documenting-code-instead)).
 - The templates carry no strictness header on purpose. `--!strict` is opt-in per SKILL.md: match the project's strictness and never add it unbidden.
-- The ModuleScript's load fails loud ([patterns/data.md](patterns/data.md#failure-policy-what-happens-after-the-last-retry)): a session whose stored data could not be read is never saved, `Load` reports it, and the Server Script tells the player. A save releases the session before it yields, so `PlayerRemoving` and `BindToClose` racing for the same player write once, and `SaveAll` returns only after every save, which is what keeps `BindToClose` waiting.
+- The ModuleScript's load fails loud ([patterns/data.md](patterns/data.md#failure-policy-what-happens-after-the-last-retry)): a session whose stored data could not be read is never saved, `Load` reports it, and the Server Script tells the player. A save releases the session before it yields, so `PlayerRemoving` and `BindToClose` racing for the same player write once, and `SaveAll` waits for the count of running saves, not only for the ones it starts. A guard such as `if saving[player] then return end` without that wait lets the server close in the middle of the save that `PlayerRemoving` began. For the same reason, never connect `SaveAll` to `game.ServerRestartScheduled`: players are still in the game, and a released session saves nothing after it. Flush there with a save that keeps the session open.

@@ -2,14 +2,6 @@
 
 The engine APIs that measure players and bring them back. Each is server code with hard limits, and each fails quietly when misused: an event sent from the wrong side is dropped, a high-cardinality field turns into "Other", an experiment read on join dilutes itself. Taking money is in [monetization-policy.md](monetization-policy.md); the decisions about launch, store listing, and campaigns are in [publishing.md](publishing.md) and [live-ops.md](live-ops.md), not here.
 
-## Contents
-
-- [AnalyticsService](#analyticsservice)
-- [Player segments](#player-segments)
-- [Experiments (ConfigService)](#experiments-configservice)
-- [Experience notifications](#experience-notifications)
-- [Referrals and invites](#referrals-and-invites)
-
 ## AnalyticsService
 
 Six event families, all logged **from the server, in a published game**. Events sent from a client or from a Studio session are not recorded ([funnel events](https://create.roblox.com/docs/production/analytics/funnel-events)).

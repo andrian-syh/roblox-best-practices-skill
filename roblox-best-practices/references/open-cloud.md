@@ -1,6 +1,6 @@
 # Open Cloud through the Studio MCP
 
-How to use `open_cloud_invoke`, the Studio MCP tool that calls Roblox Open Cloud with a token Studio manages, without touching live players, data, or money by accident. Driving the Studio tools themselves is covered in [studio-mcp.md](studio-mcp.md); this page covers the cloud side. The source is Roblox's [Use Open Cloud with the Studio MCP server](https://create.roblox.com/docs/studio/mcp-open-cloud); this page wins where it is stricter.
+How to use `open_cloud_invoke`, the Studio MCP tool that calls Roblox Open Cloud with a token Studio manages, without touching live players, data, or money by accident. Driving the Studio tools themselves is covered in [studio-mcp.md](studio-mcp.md); this page covers the cloud side, and [open-cloud-workflows.md](open-cloud-workflows.md) has the longer jobs: debugging live errors, test servers without Studio, releases, and API keys. The source is Roblox's [Use Open Cloud with the Studio MCP server](https://create.roblox.com/docs/studio/mcp-open-cloud); this page wins where it is stricter.
 
 ## Contents
 
@@ -14,7 +14,7 @@ How to use `open_cloud_invoke`, the Studio MCP tool that calls Roblox Open Cloud
 - [Permission profiles by project phase](#permission-profiles-by-project-phase)
 - [Errors and when to stop](#errors-and-when-to-stop)
 - [Rate limits](#rate-limits)
-- [Verified and unverified](#verified-and-unverified)
+- [Sources and points to check](#sources-and-points-to-check)
 
 ## What the tool is
 
@@ -28,7 +28,7 @@ How to use `open_cloud_invoke`, the Studio MCP tool that calls Roblox Open Cloud
 - The token is managed by Studio and holds only the scopes enabled for the current game. **Never pass an API key or an auth header**, and never ask the user to paste a key into chat or into `execute_luau`.
 - Long jobs (asset uploads, Instance API reads, analytics queries) return an operation. Poll the operation path (for assets, `GET /assets/v1/operations/{operationId}`) until `done` is true. One poll per step, not a loop.
 
-Read an endpoint's method, body, and scopes before the first call. The complete, machine-readable list is Roblox's OpenAPI document, [`https://create.roblox.com/docs/cloud/openapi.json`](https://create.roblox.com/docs/cloud/openapi.json) (about 5 MB), where each operation carries `x-roblox-scopes`, `x-roblox-stability`, and `x-roblox-rate-limits`. `http_get` refuses `.json` URLs, so read it with a shell (`curl` and `node`) when one is available. For one endpoint, `http_get` on its `https://create.roblox.com/docs/cloud/...md` reference page with a `query` is cheaper.
+Read an endpoint's method, body, and scopes before the first call. The complete list is [`openapi.json`](https://create.roblox.com/docs/cloud/openapi.json) (about 6 MB), where each operation carries `x-roblox-scopes`, `x-roblox-stability`, and `x-roblox-rate-limits`. `http_get` refuses `.json` URLs, so [search it from a shell](open-cloud-workflows.md#find-an-endpoint) when one is available. For one endpoint, `http_get` on its `https://create.roblox.com/docs/cloud/...md` reference page with a `query` is cheaper.
 
 **Unsure an endpoint exists? Look it up before saying so or asking.** Whether a path exists, which scopes it takes, and whether it is stable are facts in Roblox's docs, not the user's decision, and memory of Open Cloud goes stale. Check in this order, without asking:
 
@@ -42,9 +42,9 @@ Roblox ships four skills for this tool: `rbx-open-cloud-usage` (endpoints and er
 
 ## The permission page
 
-The user sets the grant in **Assistant** > **…** > **Settings** > **MCP Permissions** tab, also reachable from the MCP status indicator at the bottom right of Studio. The agent cannot read or change this page. Ask which sections are on, or infer it from the first denial.
+The user sets the grant in **Assistant** > **…** > **Settings** > **MCP Permissions** tab, also reachable from the MCP status indicator at the bottom right of Studio or from **Start Page** > **MCP** > **Permissions**. Where `get_permissions` and `request_permission_change` exist, read the grant with the first and ask for a change with the second; nothing changes until the user approves it in Studio. Otherwise ask which sections are on, or infer it from the first denial.
 
-- **Per game, per person.** Grants are saved to the user's account for each game. Collaborators set their own; enabling a scope for one person enables it for nobody else. A staging game and a production game are granted separately, but one person can grant both, so the agent's own environment check still applies.
+- **Per person, per game, with defaults.** Grants are saved to the user's account; collaborators set their own. A user can set defaults for every game they own, and an agent can copy grants between games once the user approves. A production game can therefore carry write grants nobody chose for it, so the agent's own environment check still applies.
 - **External clients only.** The grants apply to external MCP clients, not to the built-in Assistant.
 - **Access levels.** Every game starts at **Balanced** (low- and moderate-risk scopes). **Safe** turns on low-risk scopes only, **Full access** turns on every scope including the high-risk ones that cost Robux, affect players, or publish to the live game, and **Custom** appears once any toggle changes. Roblox assigns each scope its risk level, and a change applies to the client's next request. Never ask the user for Full access to save a step; ask for the one scope the task needs.
 
@@ -72,7 +72,7 @@ The docs flag the bold entries as high impact: they can cost Robux, affect playe
 
 - **Data stores and memory stores go through `execute_luau`, not Open Cloud.** The client calls `DataStoreService` and `MemoryStoreService` from `execute_luau`. That needs the **Save & load data** scopes (`universe-datastores.objects:read` for reads, `universe-datastores.objects:update` for writes, `memory-store.*` for memory stores) plus **Game Settings** > **Security** > **Enable Studio Access to API Services**. These are the live data stores: a write changes real player data, so it carries the same W and X rules as a cloud call.
 - **HTTP from Luau is gated.** **Connect to the internet** grants the `Network` script capability, and Studio refuses any domain not on the HTTP domain allow list. Other capabilities cannot be granted.
-- **Other Studio tools are not gated.** `multi_edit`, edits to the open place, and `execute_luau` code that touches neither data stores nor HTTP keep working when **Edit your game** is off. Writes to the open place stay under the rules in [studio-mcp.md](studio-mcp.md#irreversible-operations).
+- **Other Studio tools are not gated.** `multi_edit`, edits to the open place, and `execute_luau` code that touches neither data stores nor HTTP keep working when **Edit your game** is off. Writes to the open place stay under the rules in [studio-mcp.md](studio-mcp-safety.md#irreversible-operations).
 - **The HTTP domain allow list does not gate `http_get`.** That tool has its own fixed list of documentation URLs.
 - **Upload folders are enforced by Studio.** A file outside them is refused, even with `asset:write` on. Never copy or move a file into an approved folder to get around the refusal; the user moves it or approves its folder.
 - **Uploads are permanent.** An uploaded asset is owned by the game's creator (the group for a group-owned game), and Open Cloud cannot archive or delete it. Removing one takes the Creator Dashboard.
@@ -86,23 +86,23 @@ Classify by method and path, never by the tool name. Unknown means X.
 
 | Tier | Examples | Rule |
 |---|---|---|
-| **R** (read) | Any `GET` except a queue `items:read`; `POST` that only reads: `:query`, `:batchGet…`, `:search…`, `experiments:calculateMde`, analytics `metrics`, `dimension-values`, and `benchmarks` | Send. Keep the result small: page sizes, specific paths, never the root of a large tree |
-| **W** (write, reversible) | Data store or ordered data store entry update with a recorded version, memory store queue or sorted-map item (a queue `items:read` dequeues, so it is W), config draft, asset update or rollback, instance edit, thumbnail | Show method, path, target universe, and the body. Ask once. One call per approval |
-| **X** (outward or irreversible) | Any `DELETE`; asset upload (`POST /assets/v1/assets`) and any call with `files`; messaging publish; publishing a live place version or a config repository; price changes; bans; Luau execution tasks; user notifications; server restarts and matchmaking shutdowns; starting, completing, or scheduling an experiment | Name it as irreversible, show the rollback point or say there is none, ask, then send exactly once. Never retry automatically. Any game pass or developer product write, and any place version publish, `Saved` included, is X: the method and path cannot tell metadata from price, or staging from live |
+| **R** (read) | Any `GET` except a queue `items:read`; `POST` that only reads: `:query`, `:batchGet…`, `:search…`, play session queries, ad estimates, `experiments:calculateMde`, analytics `metrics`, `dimension-values`, and `benchmarks` | Send. Keep the result small: page sizes, specific paths, never the root of a large tree |
+| **W** (write, reversible) | Data store or ordered data store entry update with a recorded version, memory store queue or sorted-map item (a queue `items:read` hides items, so it is W), config or experiment draft, localization table, asset update or rollback, instance edit, thumbnail. Declaring a high-impact scope such as `universe:write` makes any of them X | Show method, path, target universe, and the body. Ask once. One call per approval |
+| **X** (outward or irreversible) | Any `DELETE`; a queue `items:discard`; asset creation (`POST /assets/v1/assets` or `POST /assets/v1/assets:multipartUpload`) and any call with `files`; messaging publish; publishing a live place version or a config repository (a `JourneysConfig` publish is W); price changes; badge creation (it can charge Robux); opening or closing a game; webhooks; bans; Luau execution tasks and Game Server API calls (`/game-runtime/...`, experimental, `firstPartyOAuthOnly` scopes); user notifications; server restarts and matchmaking shutdowns; starting, completing, or scheduling an experiment | Name it as irreversible, show the rollback point or say there is none, ask, then send exactly once. Never retry automatically. Any game pass or developer product write, and any place version publish, `Saved` included, is X: the method and path cannot tell metadata from price, or staging from live |
 
-Apply this table yourself before every call. Where roblox-optimum is installed, its PreToolUse hook (Claude Code, Antigravity) applies it too: R passes, W and X ask the user with the call, the universe, and whether it is listed as dev, and the break-glass calls below are denied; its MCP server's `classify_open_cloud_call` returns the same tier offline when given the method, endpoint, `files`, and `scopes`. Without either, this page is the whole check.
+Apply this table yourself before every call. Where roblox-optimum is installed, its PreToolUse hook (Claude Code, Antigravity) applies it too: R passes, W and X ask the user with the call, the universe, and whether it is listed as dev, and the break-glass calls below are denied. In Codex the hook cannot ask, so it warns on W and denies X, and the user runs an X call themselves. Its MCP server's `classify_open_cloud_call` returns the same tier offline when given the method, endpoint, `files`, `scopes`, and in Codex `project_dir`. Without either, this page is the whole check.
 
-How to read a call (the hook reads it the same way):
+How to read a call:
 
 - **The endpoint is normalised first**, the way the server would see it: dot segments resolved, `%`-escapes decoded, the query, `#` fragment, and trailing slashes dropped. A full URL, another host, or an escape that cannot be decoded is X.
-- **`scopes` only raises the tier.** A write scope makes the call at least W, and a high-impact scope from the docs warning list makes it X. A declared scope never lowers a tier, since the agent writes it.
+- **`scopes` only raises the tier.** A write scope makes the call at least W, and a high-impact scope from the docs warning list makes it X. A `:read` scope never raises a tier, and each scope counts on its own even when several arrive in one string. A declared scope never lowers a tier, since the agent writes it.
 - **Some reasons carry a note without changing the tier.** A path that needs a scope Studio never grants (analytics alerts, data store snapshot or undelete) says to use the Creator Dashboard or an API key. A data store or memory store path says Studio routes data stores through `execute_luau`, so the call is likely refused.
 
-Never send on the agent's own initiative, even when the scope is granted: a memory store flush, any secret write (`universe.secret:write`), asset permission changes (`asset-permissions:write`), group membership or join-request changes (`/cloud/v2/groups/{id}/memberships` and `join-requests`), ad campaign writes (`/ads-management/.../campaigns`, which spend Robux), and service-efficiency payments. The docs list most of them as grantable; refusing them is this page's policy, and the user runs them with their own key or the Creator Dashboard. Where roblox-optimum is installed, its hook denies them. Bans of more than one user belong to the same list, and no hook can count users, so this rule is the agent's to keep.
+Never send on the agent's own initiative, even when the scope is granted: a memory store flush, any secret write (`universe.secret:write`), asset permission changes (`asset-permissions:write`), group membership or join-request changes (`/cloud/v2/groups/{id}/memberships` and `join-requests`), ad campaign writes and sponsored ad creation (`/ads-management/.../campaigns`, `/v2/sponsored-*/create`, which spend Robux), service-efficiency payments and billing settings, publishing deposits (`/core-content/v1/transaction`), and ownership transfers. The docs list most of them as grantable; refusing them is this page's policy, and the user runs them with their own key or the Creator Dashboard. Where roblox-optimum is installed, its hook denies them. Bans of more than one user belong to the same list, and no hook can count users, so this rule is the agent's to keep.
 
 ## Preflight for a cloud call
 
-Run these before the first W or X call of a session, in addition to the [MCP preflight](studio-mcp.md#mcp-preflight).
+Run these before the first W or X call of a session, in addition to the [MCP preflight](studio-mcp-safety.md#mcp-preflight).
 
 1. **Which universe?** Take `universeId` from the `list_roblox_studios` entry for the open place; it reports `placeId` and `universeId` for a published place. Read `GET /cloud/v2/universes/{id}` once and state its `displayName` and `visibility`.
 2. **Which environment?** Ask whether it is a dev, staging, or production experience, unless the project records it. A universe nobody named is production. Where roblox-optimum is installed, a project records its dev universes in `.roblox-optimum.json` at its root as `{"openCloud": {"devUniverses": [123]}}`; otherwise read the project's own notes or ask.
@@ -119,7 +119,7 @@ Each recipe lists the least scope it needs. Ask for that, not a whole section.
 
 **Live ops** (`universe:write`). Write the config as a draft, show it, publish only on an explicit yes: a publish reaches live servers at once. Before a restart, read the forecast. A messaging publish is X even on a quiet server.
 
-**Publish a place version** (`universe-places:write`). Use `versionType=Saved` for staging. `Published` only on an explicit instruction that names the place ([release-readiness.md](release-readiness.md)). Record the current version number first.
+**Publish a place version** (`universe:publish`; on the Assets API `universe-places:write` only saves, but on the older `/versions` endpoint it publishes too). This tool accepts no place files, so it takes an API key from a shell or CI ([shipping](team-workflow.md#shipping)), or Studio's own publish. Only on an explicit instruction that names the place. Record the current version number first. Treat an asset call on a place id as X, also without a file: the path cannot tell a place from another asset.
 
 **Change a price** (`developer-product:write` or `game-pass:write`). Only when the user names the product and the number. Show the old and new price side by side before sending.
 
@@ -141,7 +141,7 @@ Each recipe lists the least scope it needs. Ask for that, not a whole section.
 | Asset upload | None through Open Cloud; the Creator Dashboard can remove it | Say there is none |
 | Place version publish | Publish the previous version again | Current version number |
 | Asset update | Asset rollback to an earlier version | Current asset version |
-| Config publish | Restore an earlier revision; players saw the change meanwhile | Current revision |
+| Config publish | Restore an earlier revision, which clears the current draft, then publish it; players saw the change meanwhile | Current revision |
 | Price change | Set the old price again; purchases made meanwhile stand | Old price |
 
 ## Permission profiles by project phase
@@ -150,7 +150,7 @@ Recommend these as per-game grants. Switch write scopes on for one task, then of
 
 - **Prototype** (dev experience, no real players): Look at your game in full; instance and place writes; data store read and update with Studio API access on; asset read and write with one upload folder; messaging publish off; flush off.
 - **Team development** (dev and staging, testers): as Prototype, but data store delete off, asset write only while uploading, `user.advanced:read` and `user.inventory-item:read` off, Luau execution only for a separate CI experience. Each collaborator sets their own grants.
-- **Live production**: reads only. Writes off, messaging publish off. Step up one scope for one task (`universe-datastores.objects:update` for one data fix, `universe-places:write` for one release, `developer-product:write` for one price change), then switch it off.
+- **Live production**: reads only. Writes off, messaging publish off. Step up one scope for one task (`universe-datastores.objects:update` for one data fix, a publish scope for one release, `developer-product:write` for one price change), then switch it off.
 
 ## Errors and when to stop
 
@@ -160,8 +160,8 @@ When a request is blocked, report what is missing. Never bypass a permission tha
 |---|---|---|
 | "Scope '…' has not been granted" | The scope is off for this game, or misspelled | Stop. Name the one scope needed and ask the user to grant it. Do not retry or route around it |
 | 403 "Scope not authorized." | Same denial, from the server | Same as above |
-| 403 or 401 with the scope enabled | The endpoint does not accept the MCP token | Stop at once; repeating it changes nothing. Suggest the Creator Dashboard or the user's own API key |
-| 401 | Token rejected | Retry once, then stop |
+| 401 | A stale token | Retry once |
+| 403 with the scope enabled, or a second 401 | The endpoint does not accept the MCP token | Stop. Suggest the Creator Dashboard or the user's own API key |
 | 404, or a path the classifier calls "not a known call" | The path or method may be wrong | Look the endpoint up ([above](#what-the-tool-is)) before retrying or asking the user. Never guess a variant of a W or X path |
 | `lacking capability <capability>` | A script needs a capability that is not granted | Ask for **Connect to the internet** for `Network`. Other capabilities cannot be granted |
 | `domain <domain> is not in the Assistant HTTP allowlist` | The domain is not allowed | Ask the user to add it under **Connect to the internet** > **HTTP domain allow list** |
@@ -183,7 +183,7 @@ Data store and messaging calls share the experience's live budget, so a burst fr
 | Asset upload or update / operation poll | 120 / 300 per minute |
 | Place version publish | 30 per minute |
 | Game pass write / developer product write | 5 / 3 per second |
-| User restriction update | 10 per second per universe, 2 per minute per user |
+| User restriction update | 10 per second per universe, 10 per 5 minutes for the same user |
 | Secrets | 120 per minute |
 | Messaging publish | Shared with the in-game MessagingService budget |
 | Data stores | The per-universe throttle in [limits-budgets.md](limits-budgets.md), shared with live servers |
@@ -192,10 +192,10 @@ Responses may carry `x-ratelimit-limit`, `x-ratelimit-remaining`, and `x-ratelim
 
 The Open Cloud [risk levels](https://create.roblox.com/docs/cloud/reference/risk-levels) (Low to Critical) apply to the docs "try it out" feature and OAuth 2.0, not to MCP, and `openapi.json` carries no risk field, so this page does not use them.
 
-## Verified and unverified
+## Sources and points to check
 
-Facts here come from the [Open Cloud with Studio MCP](https://create.roblox.com/docs/studio/mcp-open-cloud) and [Studio MCP](https://create.roblox.com/docs/studio/mcp) pages, the tool schema, `openapi.json`, and live probes in a private dev experience; dates live in [api-currency.md](api-currency.md#studio-mcp-tooling).
+Facts here come from the [Open Cloud with Studio MCP](https://create.roblox.com/docs/studio/mcp-open-cloud) and [Studio MCP](https://create.roblox.com/docs/studio/mcp) pages, the tool schema, `openapi.json`, and live probes in a private dev experience; dates live in [currency/cloud-data-publishing.md](currency/cloud-data-publishing.md).
 
-- **Documented:** prerequisites; per-game, per-person grants for external clients only; the four access levels and the Balanced default; the nine sections and high-impact list; legacy APIs grantable and the three never-grantable scopes; data stores and memory stores through `execute_luau` with Studio API access; HTTP gated by `Network` and the allow list; permanent uploads; the troubleshooting errors; the four `rbx-*` skills.
+- **Documented:** everything on this page that the two lists below do not name.
 - **Probed:** client and server denial; no gate on `multi_edit` or `http_get`; upload folder enforcement; Instance API as an operation; messaging publish with no dialog; data store reads refused through `open_cloud_invoke` even when granted.
-- **Unverified:** exactly which scopes each access level turns on; whether the `Edit` DataModel reaches `DataStoreService` once Studio API access is on (probes before the docs saw it refused; use the `Server` DataModel); whether the MCP token accepts `POST /assets/v1/assets/{id}:archive`, which `openapi.json` lists under `asset:write`; whether `extended-services:*` scopes and the operations with no `x-roblox-scopes` are reachable at all; the Studio token's own rate limits; whether `universe.place.instance:read` reads the saved place or the open session.
+- **Check in the target game first:** exactly which scopes each access level turns on; whether the `Edit` DataModel reaches `DataStoreService` once Studio API access is on (probes before the docs saw it refused; use the `Server` DataModel); whether the MCP token accepts `POST /assets/v1/assets/{id}:archive`, which `openapi.json` lists under `asset:write`; whether `extended-services:*` scopes and the operations with no `x-roblox-scopes` are reachable at all; the Studio token's own rate limits; whether `universe.place.instance:read` reads the saved place or the open session.

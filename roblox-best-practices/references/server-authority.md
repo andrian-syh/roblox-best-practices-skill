@@ -1,18 +1,8 @@
 # Server Authority: Engine-Level Authoritative Simulation
 
-Server Authority moves physics simulation and movement validation onto the server, with client prediction and rollback for responsiveness. It reached **[GA] general release** ([api-currency.md](api-currency.md#engine)).
+Server Authority moves physics simulation and movement validation onto the server, with client prediction and rollback for responsiveness. It reached **[GA] general release** ([currency/engine-physics-world.md](currency/engine-physics-world.md)).
 
 > **Never assume it is on.** Roblox does **not** enable Server Authority by default; a place has it only if someone set `Workspace.AuthorityMode = "Server"`. Most existing places are **not** server-authoritative. The correct answer for input, camera, simulation stepping, and movement anti-cheat *inverts* between the two modes, so resolve the mode first.
-
-## Contents
-
-- [Deciding whether a place is server-authoritative](#deciding-whether-a-place-is-server-authoritative)
-- [What AuthorityMode = "Server" forces](#what-authoritymode--server-forces)
-- [The mental model: predict, then reconcile](#the-mental-model-predict-then-reconcile)
-- [Writing code: with SA vs without SA](#writing-code-with-sa-vs-without-sa)
-- [Known limitations](#known-limitations)
-- [Deciding whether to adopt it](#deciding-whether-to-adopt-it)
-- [Review discipline](#review-discipline)
 
 ## Deciding whether a place is server-authoritative
 
@@ -37,7 +27,7 @@ Enabling it configures five settings, and each has downstream consequences:
 |---|---|
 | `NextGenerationReplication` | Replication semantics differ from the legacy path |
 | `PlayerScriptsUseInputActionSystem` | Input flows through the Input Action System, not raw input events |
-| `SignalBehavior = Deferred` | Handlers run at the next resumption point, never synchronously at fire time ([luau-language.md](luau-language.md#deferred-engine-events)) |
+| `SignalBehavior = Deferred` | Handlers run at the next resumption point, never synchronously at fire time ([luau-language.md](luau-runtime.md#deferred-engine-events)) |
 | `StreamingEnabled` | Client code must tolerate missing workspace instances ([patterns/network.md](patterns/network.md#streaming-streamingenabled)) |
 | `UseFixedSimulation` | Gameplay runs on a fixed simulation step, enabling `BindToSimulation` |
 
@@ -49,7 +39,7 @@ The client predicts its own inputs instantly so play feels responsive, the serve
 
 - **Prediction is cosmetic until the server confirms it.** Never let a predicted outcome grant currency, damage, or items on the client.
 - **Mispredictions are normal, not errors.** Reconcile them quietly; do not surface them to players as glitches.
-- **Debug the loop, don't guess at it.** `RunService.Misprediction` reports per-instance predicted and authoritative values, `RunService.Rollback` lets non-replicated custom state rewind before resimulation, and `Instance.PredictionMode` controls per-instance participation ([api-currency.md](api-currency.md#engine)).
+- **Debug the loop, don't guess at it.** `RunService.Misprediction` reports per-instance predicted and authoritative values, `RunService.Rollback` lets non-replicated custom state rewind before resimulation, and `Instance.PredictionMode` controls per-instance participation ([currency/engine-physics-world.md](currency/engine-physics-world.md)).
 - **`RunService:SetPredictionMode()` needs no `IsClient()` guard.** On the server the call is a no-op, and the warning it once logged from shared code is gone. **Do not add the guard, and do not flag shared code for lacking it.**
 - **`PredictionMode = Off` means off.** Older clients still simulated an `Off` part inside the local simulation region, so it drifted from the server position (a character dropping to the ground). Contact simulation is unchanged: an `Off` object that touches a locally simulated one still interacts. If a report describes this drift, establish the client's engine version before treating it as a code bug.
 - **Destroying or reparenting an `InputContext` is safe.** On older clients it could stop input reaching the server for the rest of the session. A "my input died mid-session" report against an older client is this, not a lifecycle mistake.

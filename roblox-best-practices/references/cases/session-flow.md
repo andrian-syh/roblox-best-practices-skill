@@ -2,7 +2,7 @@
 
 Blueprints for the systems that move players through time and across servers. These fail quietly in a single-Play test and loudly in production.
 
-**Preflight:** identify the case → check ceilings ([limits-budgets.md](../limits-budgets.md)) → fix the server/client split → decide how you will verify it, with **multiple clients** ([verification.md](../verification.md)).
+**Preflight:** identify the case, check ceilings ([limits-budgets.md](../limits-budgets.md)), fix the server/client split, and decide how you will verify it, with **multiple clients** ([verification.md](../verification.md)).
 
 ## Round and match lifecycle
 
@@ -10,13 +10,13 @@ Blueprints for the systems that move players through time and across servers. Th
 **Dominant risk:** state leaking between rounds, and connections accumulating each cycle.
 **Server/client:** the server owns the phase; clients render the current phase and its timer.
 **Assembly:**
-1. Model phases as an explicit **state machine** (waiting → intermission → in-round → ending), with one function per transition. Not a chain of nested `task.wait` calls.
+1. Model phases as an explicit **state machine** (waiting, intermission, in-round, ending), with one function per transition. Not a chain of nested `task.wait` calls.
 2. Give each round a **generation id**. Any deferred work checks the id before acting, so a callback from the previous round cannot mutate the new one.
 3. Create round-scoped resources through a single cleanup scope (a trove, or a connection bag) and tear it down in exactly one place at round end.
 4. Timers are a **timed loop**, which is scheduling and legitimate, not polling. Broadcast the deadline once and let clients count down locally rather than replicating every tick.
-5. Handle players joining mid-round and leaving mid-round explicitly; both are the normal case.
+5. Handle players joining mid-round and leaving mid-round explicitly; both are the normal case. Count a player as present once `Player.Presence` is `Connected`, not on `PlayerAdded`: a pre-roll ad can still be playing ([currency/cloud-data-publishing.md](../currency/cloud-data-publishing.md)).
 **Never:** rely on `task.wait` chains to sequence a round · leave per-round connections attached to persistent objects · assume the player set is stable across a phase.
-**Failure modes:** a `task.delay` from round N firing during round N+1. The generation id check is what prevents it; a pending delay should also be cancelled in teardown ([luau-language.md](../luau-language.md#scheduling-the-task-library)).
+**Failure modes:** a `task.delay` from round N firing during round N+1. The generation id check is what prevents it; a pending delay should also be cancelled in teardown ([luau-language.md](../luau-runtime.md#scheduling-the-task-library)).
 **Verify:** run several rounds back to back and watch connection and instance counts stay flat.
 **Deeper:** [patterns/lifecycle.md](../patterns/lifecycle.md#lifecycle--cleanup)
 

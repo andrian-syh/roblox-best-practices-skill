@@ -8,7 +8,7 @@ Procedure for applying this skill while conforming to a studio's existing coding
 |---|---|
 | Section header syntax/wording (`-- // ... // --` vs `--== ... ==--` vs none) | Server-authoritative design; remote argument validation |
 | Section ordering and which subsections exist | Connection/instance cleanup; no leaks |
-| Naming conventions (casing of functions, constants, privates) | No deprecated APIs (`wait`, `spawn`, `Body*` movers, ...) and no `tick()`. Discouraged-but-functional shapes such as the `Instance.new` parent argument are **not** in this column ([false-positives.md](false-positives.md#deprecated-vs-discouraged-do-not-conflate-them)) |
+| Naming conventions (casing of functions, constants, privates) | No deprecated APIs (`wait`, `spawn`, `Body*` movers, ...) and no `tick()`. Discouraged-but-functional shapes such as the `Instance.new` parent argument are **not** in this column ([false-positives.md](false-positives-regression.md#deprecated-vs-discouraged-do-not-conflate-them)) |
 | Module require ordering | No per-frame garbage; no polling; event-driven design |
 | Framework idioms (Knit services, ECS systems, single-script, custom loaders) | `pcall` + retry on external/yielding calls |
 | File/module organization and bootstrap pattern | Data-safety rules (UpdateAsync, BindToClose, save on leave) |
@@ -31,9 +31,9 @@ Record the project's comment style in the Step 2 summary so the user sees what y
 
 ## Step 1: Analyze the codebase
 
-**Check toolchain files first** in filesystem projects. They encode conventions more reliably than sampling and cost one read each: `stylua.toml` (formatting), `selene.toml` and `.luaurc` (lint rules, strictness, globals), `wally.toml` and `*.project.json` (dependencies, a definitive community-library list that beats scanning `require()` calls), `rokit.toml`, `aftman.toml`, or `foreman.toml` (tooling; Rokit reads all three, and an older one is not a defect), and `argon.toml` (Argon's workspace config, including whether two-way sync is expected). Whatever they mandate wins over impressions from sampled code. A bare `sourcemap.json` with no project file means Script Sync or Azul rather than Rojo ([external-editors.md](external-editors.md#detecting-the-environment-from-disk)). Studio-native projects have none of these, so go straight to sampling.
+**Check toolchain files first** in filesystem projects. They encode conventions more reliably than sampling and cost one read each: `stylua.toml` (formatting), `selene.toml` and `.luaurc` (lint rules, strictness, globals), `wally.toml` and `*.project.json` (dependencies, a definitive community-library list that beats scanning `require()` calls), `rokit.toml`, `aftman.toml`, or `foreman.toml` (tooling; Rokit reads all three, and an older one is not a defect), and `argon.toml` (Argon's workspace config, including whether two-way sync is expected). Whatever they mandate wins over impressions from sampled code. A bare `sourcemap.json` with no project file means Script Sync or Azul rather than Rojo ([external-editors.md](external-editors.md)). Studio-native projects have none of these, so go straight to sampling.
 
-Sample representative scripts, not everything. Aim for 5–15 files covering: a server Script, a LocalScript, several ModuleScripts, and whatever framework entry points exist. For Roblox Studio MCP setups, use script search/read tools; for Rojo-style filesystem projects, use file search.
+Sample representative scripts, not everything. Aim for 5 to 15 files covering: a server Script, a LocalScript, several ModuleScripts, and whatever framework entry points exist. For Roblox Studio MCP setups, use script search/read tools; for Rojo-style filesystem projects, use file search.
 
 Record for each dimension:
 
@@ -41,7 +41,7 @@ Record for each dimension:
 2. **Naming**: casing for services, module tables, local variables, functions (public vs private), constants, Instance references, remotes. Prefix/suffix habits (`_private`, `on`-handlers, `Async` suffix).
 3. **Module conventions**: require ordering, single-table return vs class-style (`__index`, `.new()`), init/start lifecycle (`Init()`/`Start()`? framework-managed?), how public vs private is expressed.
 4. **Framework**: Knit/Flamework/custom loader/none? How do scripts discover each other (require chains, service locator, tags, `_G` [flag it])? Where do remotes live and who creates them?
-   - **Community libraries**: scan `require()`s for known libraries (ProfileStore/ProfileService, Packet/ByteNet/Zap, Trove/Maid/Janitor, Signal, Promise, Fusion/React-lua, ...). Each detected library shifts the applicable patterns per [community-libraries.md](community-libraries.md). Unknown recurring modules → read 2–3 usages to classify them.
+   - **Community libraries**: scan `require()`s for known libraries (ProfileStore/ProfileService, Packet/ByteNet/Zap, Trove/Maid/Janitor, Signal, Promise, Fusion/React-lua, ...). Each detected library shifts the applicable patterns per [community-libraries.md](community-libraries.md). For an unknown recurring module, read 2 to 3 usages to classify them.
 5. **Typing**: `--!strict` usage, annotation density, shared type modules.
 6. **Comment/doc style**: language, placement, block form (`--`, `--[[ ]]`, Moonwave `--[=[ ]=]` or `---`), tag usage (`@param`/`@return`/`@within`), density. This is a convention to **adopt**; note whether a Moonwave doc site is generated from it (a `moonwave.toml` or a docs workflow settles it), since that makes the tag syntax load-bearing.
 7. **Existing quality level**: deprecated API usage, cleanup discipline, validation habits. This feeds the conflict list.

@@ -2,7 +2,7 @@
 
 Parts, MeshParts, Models, decals, attachments, welds, constraints, lights, particles, audio, and folders in Luau and Studio. For `ScreenGui`, `BillboardGui`, and `SurfaceGui`, see [ui-crossplatform.md](ui-crossplatform.md) and [ui-design.md](ui-design.md).
 
-Maturity tags (`[GA]`, `[Beta]`, `[Verify]`) cite the versioned API dump, `create.roblox.com/docs`, and Studio Edit probes ([api-currency.md](api-currency.md)).
+Maturity tags (`[GA]`, `[Beta]`, `[Verify]`) cite the versioned API dump, `create.roblox.com/docs`, and Studio Edit probes ([currency/engine-physics-world.md](currency/engine-physics-world.md)).
 
 ## Contents
 
@@ -57,11 +57,11 @@ Streaming modes, `nil`-parenting, and `Destroying` behavior: [patterns/network.m
 | `PivotOffset` vs `WorldPivot` | With `PrimaryPart`, pivot is `PrimaryPart.CFrame * PivotOffset` (`WorldPivot` ignored). Without it, `WorldPivot` auto-centers only until first write; `PivotTo`/`MoveTo` on an empty `Model` locks `WorldPivot` permanently |
 | `ResetPivotToBoundingBox` | Does **not** exist. Read `cf = model:GetBoundingBox()` (pivot-oriented `(CFrame, Vector3)`; `GetExtentsSize()` returns `Vector3` only) and set `PrimaryPart.PivotOffset = PrimaryPart.CFrame:ToObjectSpace(cf)` or `model.WorldPivot = cf` |
 | `ScaleTo(scale)` | Uniform only (`scale > 0`; `0`/neg/`NaN`/`inf` fail/corrupt). Scales parts, constraint offsets, emitter sizes, `Sound.RollOffMinDistance` (`Model.Scale` `NotScriptable`) |
-| Streaming & `LevelOfDetail` | `Atomic` delays arrival until all initial descendants replicate (later children are not atomic); `Persistent` inflates low-end join RAM; `AddPersistentPlayer`/`RemovePersistentPlayer` need `PersistentPerPlayer`. `LevelOfDetail` (`StreamingMesh`/`SLIM`) creates non-physical imposters (`SLIM` skips animated/modified models; Edit `execute_luau` writable [GA], runtime `Script` [Verify]) |
+| Streaming & `LevelOfDetail` | `Atomic` delays arrival until all initial descendants replicate (later children are not atomic); `Persistent` inflates low-end join RAM; `AddPersistentPlayer`/`RemovePersistentPlayer` need `PersistentPerPlayer`. `LevelOfDetail` (`StreamingMesh`/`SLIM`) creates non-physical imposters (`SLIM` skips models that are animated, driven by physics, created at runtime, or modified at runtime; Edit `execute_luau` writable [GA], runtime `Script` [Verify]) |
 
 ## Meshes, surfaces, and asset IDs
 
-Texture VRAM and instancing: [device-performance.md](device-performance.md#engine-levers-before-script-levers). External sync: [external-editors.md](external-editors.md#rojo).
+Texture VRAM and instancing: [device-performance.md](device-performance.md#engine-levers-before-script-levers). External sync: [external-editors.md](external-editors.md).
 
 | Topic | Class / API | Trap and rule |
 |---|---|---|
@@ -73,7 +73,7 @@ Texture VRAM and instancing: [device-performance.md](device-performance.md#engin
 
 ## Lights, particles, audio, and containers
 
-Pooled `Sound` / `:Emit()`: [performance.md](performance.md#memory). Spatial audio: [genres.md](genres.md#horror--story--atmosphere).
+Pooled `Sound` / `:Emit()`: [performance.md](performance-profiling.md#memory). Spatial audio: [genres.md](genres.md#horror--story--atmosphere).
 
 | Class | Parent and setup | Failure trap |
 |---|---|---|
@@ -86,10 +86,10 @@ Pooled `Sound` / `:Emit()`: [performance.md](performance.md#memory). Spatial aud
 
 Mirrors [ui-design.md](ui-design.md#build-recipe):
 
-1. **Read first:** Inspect parent, sync ownership ([external-editors.md](external-editors.md)), and `list_roblox_skills` ([studio-mcp.md](studio-mcp.md#roblox-skills-over-mcp)). **Edit** persists; **Play** discards.
-2. **Batch write:** Build from a table in one `execute_luau` per chunk inside an off-tree container, properties first, parent last, flushing each chunk container before yielding ([studio-mcp.md](studio-mcp.md#running-luau-through-the-tool)). Use `template:Clone()` and `workspace:BulkMoveTo(parts, cframes, Enum.BulkMoveMode.FireCFrameChanged)` for bulk moves.
-3. **Return counts and names only** ([studio-mcp.md](studio-mcp.md#token-discipline)).
-4. **Separate read-back, look last:** `inspect_instance` is Edit-only, case-insensitive, has no `uniqueId` (>20 same-named siblings unreachable), omits tags/child props, and splits `CFrame`; `search_game_tree` caps live in [studio-mcp.md](studio-mcp.md#token-discipline). Run the verifier below in a separate `execute_luau`; capture viewport only for visuals.
+1. **Read first:** Inspect parent, sync ownership ([external-editors.md](external-editors.md)), and `list_roblox_skills` ([studio-mcp.md](studio-mcp.md)). **Edit** persists; **Play** discards.
+2. **Batch write:** Build from a table in one `execute_luau` per chunk inside an off-tree container, properties first, parent last, flushing each chunk container before yielding ([studio-mcp.md](studio-mcp.md)). Use `template:Clone()` and `workspace:BulkMoveTo(parts, cframes, Enum.BulkMoveMode.FireCFrameChanged)` for bulk moves.
+3. **Return counts and names only** ([studio-mcp.md](studio-mcp.md)).
+4. **Separate read-back, look last:** `inspect_instance` is Edit-only, case-insensitive, has no `uniqueId` (>20 same-named siblings unreachable), omits tags/child props, and splits `CFrame`; `search_game_tree` caps live in [studio-mcp.md](studio-mcp.md). Run the verifier below in a separate `execute_luau`; capture viewport only for visuals.
 
 ```lua
 -- // FUNCTIONS // --
@@ -132,7 +132,7 @@ end
 
 ## Mesh segmentation and procedural prompts
 
-Assistant `/segment_mesh` replaces the mesh in place (`create.roblox.com/docs/assistant/guide`); MCP `segment_mesh` keeps the source and inserts a sibling `Model` ([studio-mcp.md](studio-mcp.md#capability-map)). Both target `MeshPart` (not `Model`), take <=5 names/call, and re-run on outputs.
+Assistant `/segment_mesh` replaces the mesh in place (`create.roblox.com/docs/assistant/guide`); MCP `segment_mesh` keeps the source and inserts a sibling `Model` ([studio-mcp.md](studio-mcp.md)). Both target `MeshPart` (not `Model`), take <=5 names/call, and re-run on outputs.
 
 | Type | Recommended part names |
 |---|---|

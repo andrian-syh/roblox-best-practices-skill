@@ -19,7 +19,6 @@ existing code to the review skill.
 - [When it cannot be reproduced](#when-it-cannot-be-reproduced)
 - [Stop conditions](#stop-conditions)
 
-
 ## Classify the symptom first
 
 Five classes. The class decides which question is worth asking next, and asking the wrong one
@@ -90,7 +89,7 @@ failures.
 |---|---|---|
 | Play Solo | Separate client and server simulations, one player | Defects that need a second player: ownership disputes, replication order between clients |
 | The Edit context | A separate VM from the running game | State the game holds; results that do not carry over |
-| Play mode in Studio | Changes are discarded when it stops | A fix that appears to work and was never saved |
+| Play mode in Studio | `Server` and `Client` changes are discarded when it stops | A fix that appears to work and was never saved |
 | Studio on a developer machine | Higher frame rate, no network latency unless the Network Simulator adds latency, jitter, and loss | Races that only lose on slow devices or slow links |
 | A single client | No second peer to disagree | Ownership, replication order, and streaming defects |
 
@@ -173,7 +172,7 @@ What to reach for before giving up:
   The environment table above lists what each adds.
 - **Ask for the missing half of the observation.** Frequency, timing, device, player count, and
   whether it survived a rejoin are usually absent from the first report and usually decisive.
-- **Read what the live game already recorded.** The Analytics **Error Report** keeps client and server errors with stack traces and filters to errors new since a place version; the Developer Console **Luau Heap** snapshots, compared over time on client or server, show what still pins an unparented instance in a live session.
+- **Read what the live game already recorded.** The Analytics **Error Report** keeps client and server errors with stack traces and filters to errors new since a place version; the Developer Console **Luau Heap** snapshots, compared over time on client or server, show what still pins an unparented instance in a live session. Creator Hub **Monitoring > Observability > Sessions** shows the client log of one real session with its device, FPS, memory, and place version. With Studio MCP or an API key, read the same errors and logs yourself ([open-cloud-workflows.md](open-cloud-workflows.md)).
 - **Observe without editing.** A Studio **logpoint** logs values without pausing or changing code, and **Trigger At** limits it to Client, Server, or Edit, so it leaves nothing to remove.
 - **Add the observation to the game rather than the guess.** Structured logging on the suspect
   path turns the next occurrence into evidence. This is the honest answer when the symptom is

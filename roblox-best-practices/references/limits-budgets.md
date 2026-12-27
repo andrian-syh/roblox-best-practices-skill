@@ -2,7 +2,7 @@
 
 Platform ceilings an implementation must fit inside. Read this **before designing a system**, not after it hits a wall: most of these cannot be raised, and a design that ignores them fails in production rather than in Studio.
 
-**Maturity tags** used throughout this skill: **[GA]** generally available · **[Beta]** opt-in, may change, never the default · **[Verify]** confirm in the target place before relying on it. Numbers below are a snapshot; treat the live docs as authoritative when they disagree ([api-currency.md](api-currency.md)).
+**Maturity tags** used throughout this skill: **[GA]** generally available · **[Beta]** opt-in, may change, never the default · **[Verify]** confirm in the target place before relying on it. Numbers below are a snapshot; treat the live docs as authoritative when they disagree ([currency/engine-physics-world.md](currency/engine-physics-world.md)).
 
 ## Contents
 
@@ -98,7 +98,7 @@ Send ids and references, not data blobs; receivers re-read authoritative state f
 | Limit | Value | Scope |
 |---|---|---|
 | Supported types | booleans, numbers, strings, Roblox datatypes (`Vector3`, `Color3`, `UDim2`, ...) | Always. **No tables** |
-| Instance references | via **`InstanceHandle`** | **[Beta]** ([patterns/world.md](patterns/world.md#behavior-binding-works-with-any-framework)) |
+| Instance references | via **`InstanceHandle`** | **[GA]** ([patterns/world.md](patterns/world.md#behavior-binding-works-with-any-framework)) |
 | Replicated attribute count | **first 64 attributes** on the instance | **Server Authority only** |
 | Attribute name length | **≤ 50 characters** | Server Authority only |
 | String value length | **≤ 50 characters** | Server Authority only |
@@ -142,7 +142,7 @@ Layered animation designs (base locomotion + upper body + facial + emote + ...) 
 | Limit | Value |
 |---|---|
 | `buffer` size | **1 GB** (1,073,741,824 bytes) |
-| Re-entrant deferred event depth | **10**, then dropped silently ([luau-language.md](luau-language.md#deferred-engine-events)) |
+| Re-entrant deferred event depth | **10**, then dropped silently ([luau-language.md](luau-runtime.md#deferred-engine-events)) |
 | Integer precision | exact to **2^53**; beyond that use mantissa+exponent ([genres.md](genres.md#simulator--tycoon--idle)) |
 
 ## Network payload
@@ -151,14 +151,14 @@ Layered animation designs (base locomotion + upper body + facial + emote + ...) 
 |---|---|
 | Client-to-server remote calls | **~500 per second, per client**, shared across every remote of the same type |
 | `UnreliableRemoteEvent` payload | **1000 bytes**; anything larger is **dropped**. Studio logs how many bytes it went over; the docs describe no signal outside Studio |
-| `RemoteEvent` overload | Buffers a large number of events, then throws `Remote event invocation discarded` |
+| `RemoteEvent` overload | Events over the rate limit are processed later, in order, not dropped (`UnreliableRemoteEvent` drops them). `Remote event invocation discarded` means the queue filled while no handler was connected |
 | `buffer` size | **1 GB**, as above |
 
-**The rate limit is per type, not per object.** Splitting one busy `RemoteEvent` into five raises nothing, because all five draw on the same allowance. The way under the ceiling is fewer calls carrying more each, which is what per-frame batching does ([performance.md](performance.md#network)).
+**The rate limit is per type, not per object.** Splitting one busy `RemoteEvent` into five raises nothing, because all five draw on the same allowance. The way under the ceiling is fewer calls carrying more each, which is what per-frame batching does ([performance.md](performance-profiling.md#network)).
 
 **The unreliable cap fails quietly, and only Studio says so.** An oversized payload is dropped rather than erroring: Studio prints how far over the limit it went in the Output window, and the docs describe no signal on a live client, so a payload that grew after release goes missing in production with no signal. Buffers are also compressed before the size is judged, so measuring the payload before firing does not prove it will arrive. Design unreliable messages small enough that the question never arises, and treat the Studio log line as the only warning you will get.
 
-Beyond those, the cost order is fixed: **numbers are cheap; strings and nested tables are not.** For bulk or high-frequency data use `buffer` serialization, send deltas rather than whole states, and prefer attribute/tag replication over custom remotes for state clients merely display ([performance.md](performance.md#network)).
+Beyond those, the cost order is fixed: **numbers are cheap; strings and nested tables are not.** For bulk or high-frequency data use `buffer` serialization, send deltas rather than whole states, and prefer attribute/tag replication over custom remotes for state clients merely display ([performance.md](performance-profiling.md#network)).
 
 ## Server compute
 

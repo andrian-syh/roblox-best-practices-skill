@@ -12,19 +12,6 @@ Annotated end-to-end templates for Script, LocalScript, and ModuleScript: [templ
 - [2. -- // FUNCTIONS // --](#2-----functions----)
 - [3. -- // INITIALIZATION // --](#3-----initialization----)
 
-
-Every script is divided into exactly three top-level sections, in this order:
-
-```lua
--- // VARIABLES // --
-
-
--- // FUNCTIONS // --
-
-
--- // INITIALIZATION // --
-```
-
 ## Section header hierarchy
 
 Five nesting levels. Use deeper levels only when a section genuinely needs subdivision:
@@ -87,7 +74,7 @@ Subsections in this fixed order (omit any that are empty):
 | Subsection | Content |
 |---|---|
 | `-- \| Services \| --` | Roblox services via `game:GetService()`, one per line, only the ones actually used |
-| `-- \| Modules \| --` | `require()` calls, ordered by source location: **ServerScriptService → ServerStorage → ReplicatedStorage → Workspace**, then script-relative requires (`script.Parent.X`) last. A `Packages`/`ServerPackages` folder sorts as its containing service. Only locations the script can legally reach apply (client scripts skip server locations) |
+| `-- \| Modules \| --` | `require()` calls, ordered by source location: **ServerScriptService, ServerStorage, ReplicatedStorage, Workspace**, then script-relative requires (`script.Parent.X`) last. A `Packages`/`ServerPackages` folder sorts as its containing service. Only locations the script can legally reach apply (client scripts skip server locations) |
 | `-- \| Objects \| --` | References to Instances (models, folders, remotes, UI). Optional: only if needed |
 | `-- \| Configuration \| --` | Constants and tunable values used across the script. `UPPER_SNAKE_CASE` |
 | `-- \| State Management \| --` | Mutable runtime state variables (counters, caches, flags, connection tables) |
@@ -105,7 +92,7 @@ The official terms are **Luau Comments** (Roblox's own name for the `--` and `--
 
 #### Writing the block
 
-- **Every function gets a documentation comment** placed directly above it. Structure, in this fixed order: **description → params → returns**. Keep the block tight: documentation comments document, they must not inflate the file's line count. If a function needs paragraphs to explain, that is a signal to simplify the function, not to write an essay.
+- **Every function gets a documentation comment** placed directly above it. Structure, in this fixed order: **description, params, returns**. Keep the block tight: documentation comments document, they must not inflate the file's line count. If a function needs paragraphs to explain, that is a signal to simplify the function, not to write an essay.
 - **Block form.** The default is `--[[ ... ]]`. The Moonwave forms `--[=[ ... ]=]` and `---` are equally correct and are the ones tooling parses ([luau-lsp](https://github.com/JohnnyMorganz/luau-lsp) recognises Moonwave style; Studio's hover tips accept any comment above the function). Use whichever the project uses; where there is no project convention, use `--[[ ... ]]`. Whatever the form, do not mix two forms within one file.
   - **Description**: technical prose in clear English, **at most 3 lines and 250 characters**. Both are ceilings, not targets. If the contract does not fit inside them, the function is doing too much.
   - **Tone**: write like an engineer, not a bot. No stiff, robotic, or "AI-slop" phrasing. **No em dashes and no double-hyphen dashes used as punctuation** (the `--` inside a `@param`/`@return` tag is Moonwave's separator, not punctuation), and **no emoji**. English is preferred as the universal language, so developers of any origin can read it.

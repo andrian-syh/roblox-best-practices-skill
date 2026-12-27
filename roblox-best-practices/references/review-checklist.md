@@ -1,4 +1,4 @@
-# Review Checklist
+# Review checklist
 
 Run this before calling any Luau work finished. It is the last gate, not background reading, so it is kept out of SKILL.md and read at the end of a task.
 
@@ -14,12 +14,12 @@ Before finishing any Luau code, verify:
 - [ ] No [Beta] feature made the default in production code; its status stated wherever it was proposed
 - [ ] Three top-level sections present and correctly ordered (except exempt pure data/type modules); correct header syntax at each level (or the confirmed adapted equivalent); ceremony scaled to script size, no empty headers
 - [ ] In review mode: each finding triaged as Blocker/Correctness/Advisory and run through the false-positives gate; Advisory items proposed not forced; unrelated code untouched. Where the **user asked for** a system health evaluation or maturity audit, score against [evaluation-matrix.md](evaluation-matrix.md); a score below 5 is not itself a finding
-- [ ] Services/Modules/Objects/Configuration/State ordered per spec; module requires ordered SSS → SS → RS → Workspace → script-relative (only reachable locations count)
-- [ ] Every function authored carries a Documentation Comment in the project's block form (`--[[ ]]` by default, Moonwave `--[=[ ]=]`/`---` where that is the project's style), ordered desc → params → returns, ≤ 3 lines and ≤ 250 chars, English preferred, no em dashes or double-hyphen punctuation, no emoji; tags in Moonwave syntax (`@param <name> <type> -- <description>`) and only where they add what the signature cannot show
+- [ ] Services/Modules/Objects/Configuration/State ordered per spec; module requires ordered ServerScriptService, ServerStorage, ReplicatedStorage, Workspace, then script-relative (only reachable locations count)
+- [ ] Every function authored carries a Documentation Comment in the project's block form (`--[[ ]]` by default, Moonwave `--[=[ ]=]`/`---` where that is the project's style), ordered description, params, returns, ≤ 3 lines and ≤ 250 chars, English preferred, no em dashes or double-hyphen punctuation, no emoji; tags in Moonwave syntax (`@param <name> <type> -- <description>`) and only where they add what the signature cannot show
 - [ ] **Every Documentation Comment** passes **both** tests: implementation-agnostic (names no API, algorithm, collaborator, or internal structure) and free of volatile content (no numbers, tunable names, or renameable feature/system names); where a detail was unavoidable it was stated at the most general level that stays true after the body changes
 - [ ] No prose comments inside any delivered body (self-documenting names instead; contract-level why lives in the block above); no pre-existing comment was deleted
 - [ ] `--!strict` present only where the user asked or the project already uses it (never added unbidden); no deprecated APIs (discouraged-but-functional APIs are not violations)
-- [ ] All connections have an owner and a teardown path; no leaked Instances or unparented model references (for per-character systems, the 20x respawn audit in [verification.md](verification.md#performance--memory-verification-proof-of-performance))
+- [ ] All connections have an owner and a teardown path; no leaked Instances or unparented model references (for per-character systems, the 20x respawn audit in [verification.md](verification.md))
 - [ ] No allocation or Instance-tree lookup inside hot loops; nothing polled that could be event-driven
 - [ ] Visual animations and part motions use client-side `TweenService` or `Motor6D.Transform` (`AnimationConstraint.Transform` on R15 rigs after the Avatar Joint Upgrade, and no code that assumes every character joint is a `Motor6D`); no server-side tweening of moving parts
 - [ ] Per-player state that others should not see went to its owner through a targeted remote, not an attribute or replicated property (attributes reach every client)

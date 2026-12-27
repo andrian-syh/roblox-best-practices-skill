@@ -1,8 +1,8 @@
-# Community Libraries: Adapting the Skill's Rules
+# Community libraries: adapting the skill rules
 
 When a project uses a community library that owns a concern, **the library's idioms win over this skill's built-in pattern for that concern**. The Non-Negotiable Runtime Rules (validation, cleanup, no deprecated APIs, data safety) always hold: they are just expressed *through* the library instead of raw APIs.
 
-For an unknown/in-house library: read 2–3 existing usages in the codebase before writing against it; never guess its API.
+For an unknown/in-house library: read 2 to 3 existing usages in the codebase before writing against it; never guess its API.
 
 **Scope note.** This file covers **Luau libraries the project runs**. Agent-side tooling that shapes how the agent writes code, such as the optional Ponytail overlay, is not a project dependency and is handled in [minimal-code.md](minimal-code.md#ponytail-optional-agent-side-overlay). Do not add it to the community-library check or expect it in a `wally.toml`.
 
@@ -84,13 +84,13 @@ The section layout applies *inside* each Service/Controller file:
 - INITIALIZATION: `KnitInit`/`KnitStart` (or `onInit`/`onStart`) bodies are the initialization. Wire connections there, not at require time. The bootstrap script's `Knit.Start()` is the project's single entry point.
 - Knit's Client remotes replace raw remote creation, but server handlers still validate every argument.
 
-**Pronghorn** (Iron Stag Games, LGPL-2.1) is a lighter alternative in the same slot: "no Controllers or Services, just Modules and Remotes". Treat it the way this file treats any framework: it owns module discovery and remote creation, the section layout still applies inside each module, and server handlers still validate every argument themselves.
+**Pronghorn** (Iron Stag Games, LGPL-2.1) is a lighter alternative in the same slot, without a controller or service structure. Treat it the way this file treats any framework: it owns module discovery and remote creation, the section layout still applies inside each module, and server handlers still validate every argument themselves.
 
 ## UI: Fusion / React-lua / Roact
 
 **Maintenance status:** Roact is deprecated upstream in favor of React-lua; treat a Roact codebase as legacy: adapt it, don't extend it.
 
-Declarative UI component bodies have their own internal structure (state → derived values → render tree): **do not force section headers inside a component function**. The section layout applies to the *file*: VARIABLES (requires, tokens/constants), FUNCTIONS (the component(s) + helpers, each with a doc comment), INITIALIZATION (mount/`New`-tree creation, story export).
+Declarative UI component bodies have their own internal structure (state, then derived values, then the render tree): **do not force section headers inside a component function**. The section layout applies to the *file*: VARIABLES (requires, tokens/constants), FUNCTIONS (the component(s) + helpers, each with a doc comment), INITIALIZATION (mount/`New`-tree creation, story export).
 
 - Fusion: scope/`doCleanup` handles cleanup, so treat the scope like a trove.
 - React-lua: effects clean up in their return function; never connect RBXScriptSignals outside `useEffect`.
@@ -112,4 +112,4 @@ Jecs (`Ukendio/jecs`, MIT) is an Entity Component System: data lives in componen
 | Cleanup | Trove/Maid/Janitor | [patterns/lifecycle.md](patterns/lifecycle.md#lifecycle--cleanup) |
 | Service architecture | Knit/Flamework lifecycle | Plain modules + bootstrap Init |
 | UI construction | Fusion/React idioms inside components | Instance-based UI + section layout |
-| Validation, rate limiting, security | **Never delegated: always yours** |: |
+| Validation, rate limiting, security | **Never delegated: always yours** | None |

@@ -2,7 +2,7 @@
 
 Blueprints for things players touch, build, and bring along. All three are streaming-sensitive: assume any workspace instance may not exist on a given client ([patterns/network.md](../patterns/network.md#streaming-streamingenabled)).
 
-**Preflight:** identify the case → check ceilings ([limits-budgets.md](../limits-budgets.md)) → fix the server/client split → decide how you will verify it ([verification.md](../verification.md)).
+**Preflight:** identify the case, check ceilings ([limits-budgets.md](../limits-budgets.md)), fix the server/client split, and decide how you will verify it ([verification.md](../verification.md)).
 
 ## Interactable objects and prompts
 
@@ -29,7 +29,7 @@ Blueprints for things players touch, build, and bring along. All three are strea
 **Server/client:** the client renders a **cosmetic preview**; the server validates and creates the real object.
 **Assembly:**
 1. Client sends a placement intent (item id, position, rotation). The preview is never the object. A `DragDetector` makes the preview feel right across every input device, but **`RunLocally = true` replicates nothing**, so its resulting position is a client claim that comes back through the same validated remote as any other ([ui-crossplatform.md](../ui-crossplatform.md#interaction-objects)).
-2. Server validates in order: ownership of the item → plot ownership → position within plot bounds → grid/rotation legality → collision with existing objects → per-plot object cap → cost.
+2. Server validates in order: ownership of the item, plot ownership, position within plot bounds, grid/rotation legality, collision with existing objects, per-plot object cap, cost.
 3. Server creates the instance and records it in the plot's data model. The instance is a *view* of that data, not the source of truth.
 4. Persist the plot as a compact list of `{itemId, relative position, rotation}`: **relative to the plot origin** so a plot can be rebuilt anywhere.
 5. Rebuild the plot from data on load; destroy and unregister on unload.

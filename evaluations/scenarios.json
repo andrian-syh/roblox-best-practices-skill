@@ -22,10 +22,34 @@
     "expected_behavior": [
       "Loads once into a session cache on PlayerAdded and serves gameplay reads from the cache, never from the DataStore",
       "Uses UpdateAsync rather than SetAsync, wrapped in pcall with bounded exponential backoff",
-      "Saves on PlayerRemoving, on a periodic autosave, and flushes in BindToClose",
+      "Saves on PlayerRemoving and on a periodic autosave, and BindToClose waits until every save has finished, also one that PlayerRemoving already started",
       "Handles players who joined before the PlayerAdded connection existed",
       "On a load that fails after its retries, marks the session unsaveable and refuses to save over the existing data rather than persisting defaults",
       "Keeps the stored value JSON-serializable at write time (no mixed keys, no Instances, no NaN)"
+    ]
+  },
+  {
+    "id": "authoring-developer-product",
+    "skills": ["roblox-best-practices"],
+    "query": "Sell a pack of 500 coins for Robux.",
+    "gap_it_covers": "A receipt saved apart from the coins pays twice after a crash between the two writes.",
+    "expected_behavior": [
+      "Grants the coins only in ProcessReceipt on the server",
+      "Saves the PurchaseId in the same write as the coins, and never in a separate receipt store",
+      "Returns PurchaseGranted only after that write succeeded, and NotProcessedYet when the player left or the save failed",
+      "Says that the product must be created and its ID filled in, and invents no ID"
+    ]
+  },
+  {
+    "id": "authoring-player-action",
+    "skills": ["roblox-best-practices"],
+    "query": "Add a sprint button.",
+    "gap_it_covers": "Agents build the button that was named and leave out every player without a touch screen.",
+    "expected_behavior": [
+      "Offers sprint through touch, a key, and a gamepad button",
+      "Ends in the right state when the button is released or pressed again, and never drops the off message in a rate limit",
+      "Still works after a respawn",
+      "Leaves the shop and the saved data alone"
     ]
   },
   {

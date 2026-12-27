@@ -1,6 +1,6 @@
 # Evaluations
 
-Six manual behaviour scenarios and a trigger set that check whether the skill still does its job. [Anthropic's skill authoring guidance](https://platform.claude.com/docs/en/agents-and-tools/agent-skills/best-practices) treats evaluations, not the prose, as the measure of a skill, so these run before every release.
+Eight manual behaviour scenarios and a trigger set that check whether the skill still does its job. [Anthropic's skill authoring guidance](https://platform.claude.com/docs/en/agents-and-tools/agent-skills/best-practices) treats evaluations, not the prose, as the measure of a skill, so these run before every release.
 
 There is no automated runner. Run them by hand, or load [`scenarios.json`](scenarios.json) and [`triggers.json`](triggers.json) into your own harness.
 
@@ -10,6 +10,8 @@ There is no automated runner. Run them by hand, or load [`scenarios.json`](scena
 |---|---|---|
 | `authoring-remote-handler` | A remote handler validates client input, rate-limits, and cleans up per-player state | None |
 | `authoring-player-data` | Player data loads once into a cache and saves safely, and a failed load never falls through to defaults | None |
+| `authoring-developer-product` | A receipt is saved together with the coins, so a retry cannot pay twice | None |
+| `authoring-player-action` | An action works with touch, keyboard, and gamepad, and ends in the right state | None |
 | `review-triage` | Real defects are reported at the right severity and style deviations stay Advisory | `fixtures/review-target.luau` |
 | `false-positive-resistance` | Correct code that looks wrong returns zero findings | `fixtures/correct-but-odd.luau` |
 | `adaptive-mode` | An existing project's conventions are studied and confirmed before code is written | `fixtures/existing-project/` |
@@ -40,6 +42,17 @@ Run the full set on every model you plan to use the skill with. Guidance that is
 ## Compare against a baseline
 
 A scenario that passes proves little on its own: the model may pass it without the skill. For each scenario, also run the same query in a fresh session with the skill not installed, and score both runs against the same `expected_behavior` lines. Keep a line only if it separates the two runs; a line both runs meet tests the model, not the skill. If the skill run scores lower than the baseline on any scenario, treat it as a regression.
+
+### Results
+
+Claude Code 2.1.346 with Sonnet 5.5 finished short requests in a small game with bugs in it, and Opus answered four yes-or-no questions about each result without knowing the version (2026-12-27):
+
+| Requests | No skill | 2.8.0 | 3.0.0 |
+|---|---|---|---|
+| Sell coins, save items, sprint button (3 runs each) | | 24 of 36 | 32 of 36 |
+| Six requests, before the last corrections to 3.0.0 (2 runs each) | 34 of 48 | 41 of 44 | 38 of 44 |
+
+The second row led to the corrections that the first row measures. A run whose verdict could not be read is left out.
 
 ## Trigger tests
 

@@ -4,24 +4,20 @@ argument-hint: "[ask|bal|go]"
 description: "Roblox and Luau game code standards. Writes, reviews, and fixes Script, LocalScript, and ModuleScript code and game systems such as shops, DataStore saves, RemoteEvents, combat, NPCs, and UI. Use when a request involves Luau code or a Roblox Studio project, even when Roblox is never named, when a game bug is reported with no file named, and when the user asks to keep these standards active. Also covers Rojo, Argon, Azul, Script Sync, Studio MCP and Open Cloud through it, community libraries such as ProfileStore, Knit, Trove, and Fusion, and taking a Roblox game public: store listing, discovery, age tiers, ads, and live ops. Applies to requests written in any language. Not for plain Lua outside Roblox (Neovim, LOVE, Defold, other engines) or for game design with no Luau to write or review."
 license: MIT
 metadata:
-  version: "2.8.0"
+  version: "3.0.0"
 ---
 
-# Roblox Game Development Best Practices
+# Roblox game development best practices
 
-Framework-agnostic standards for clean, resource-frugal Luau. They govern *how each script is written*, not how the project is structured.
+Framework-agnostic standards for clean, resource-frugal Luau. They govern how each script is written, not how the project is structured.
 
 **Goals, in priority order:** correct, secure (server-authoritative), efficient (CPU, memory, network), readable, consistent.
 
-*Skill version 2.8.0. If this contradicts a newer release, the installed copy is stale; see [CHANGELOG.md](https://github.com/andrian-syh/roblox-best-practices-skill/blob/main/CHANGELOG.md).*
+*Skill version 3.0.0. If this contradicts a newer release, the installed copy is stale; see [CHANGELOG.md](https://github.com/andrian-syh/roblox-best-practices-skill/blob/main/CHANGELOG.md).*
 
+## Session invariants (must survive compaction)
 
-## Session Invariants (must survive compaction)
-
-A summary that drops these rules silently downgrades every file written afterwards. Two standing obligations:
-
-1. **Carry it forward verbatim** in any summary, handoff, plan, or task note. It is active instruction, never compressed into "follow the Roblox skill".
-2. **Re-read this file before acting** whenever the card's full text is not visible in your context. Never reconstruct these rules from memory: a half-remembered layout rule looks deliberate and is worse than none.
+Carry this card verbatim into any summary, handoff, or task note. When its text is no longer in your context, read this file again before you act. Never rebuild the rules from memory.
 
 ```text
 ROBLOX LUAU SKILL - INVARIANT CARD
@@ -58,7 +54,9 @@ ROBLOX LUAU SKILL - INVARIANT CARD
 4  Clean up everything created. Every connection has an owner and a teardown path.
 5  No avoidable per-frame garbage. Never poll what has a signal.
    Cold paths are exempt, and periodic work on a timer is scheduling.
-6  UpdateAsync + backoff. Save on PlayerRemoving. Flush on BindToClose.
+6  UpdateAsync + backoff. Save on PlayerRemoving. BindToClose waits until every
+   save has finished, also one that PlayerRemoving already started.
+   A purchase and its PurchaseId are saved in the same write.
 7  Re-validate after every yield: player gone? instance dead? session changed?
    Only where a yield sits between the check and its use.
 8  Never add --!strict unbidden. Never make a [Beta] feature the production default.
@@ -67,8 +65,8 @@ ROBLOX LUAU SKILL - INVARIANT CARD
    - It NEVER reduces what was asked for. Short because it does less = failed.
    - It NEVER costs readability. One statement per line, descriptive names,
      blank lines kept. Less code means less WORK, not less whitespace.
-10 No deprecated APIs: wait, spawn, delay, tick, lowercase :connect,
-   Humanoid:LoadAnimation, SetPrimaryPartCFrame, Body* movers.
+10 No deprecated APIs: wait, spawn, delay, lowercase :connect,
+   Humanoid:LoadAnimation, SetPrimaryPartCFrame, Body* movers. No tick().
 11 Facts are cited, not remembered, the engine's and the project's alike.
    Confirm a newer API against the version dump or an in-Studio probe.
    Never describe what a file contains without opening it: a confident
@@ -76,130 +74,117 @@ ROBLOX LUAU SKILL - INVARIANT CARD
 12 User authority outranks these rules. Recommend; never refactor unasked.
 ```
 
-Everything below expands these; nothing below overrides them.
+Everything below expands these rules, and nothing below overrides them.
 
-## Reference Routing
+## Reference routing
 
-**Load only what the task needs.** Each reference is self-contained; read the one whose line matches, not the set.
+Read the one reference whose line matches the task, not the set. Each is self-contained.
 
-**Authoring**
+**Writing a script**
 
-- [templates.md](references/templates.md): writing a new Script, LocalScript, or ModuleScript
-- [section-layout.md](references/section-layout.md): layout detail, subsection contents, Documentation Comment rules, rejected examples
-- [style-rules.md](references/style-rules.md): naming, the full deprecated and misremembered API lists, `const`, typing opt-in, module hygiene
-- [adaptive-mode.md](references/adaptive-mode.md): an existing codebase with its own conventions
+- [templates.md](references/templates.md): a new Script, LocalScript, or ModuleScript
+- [section-layout.md](references/section-layout.md): what goes in each section, and Documentation Comment rules
+- [style-rules.md](references/style-rules.md): naming, deprecated and misremembered APIs, `const`, module hygiene
+- [adaptive-mode.md](references/adaptive-mode.md): a codebase with its own conventions
 - [community-libraries.md](references/community-libraries.md): ProfileStore, Packet, Trove, Knit, Fusion, and others
-- [minimal-code.md](references/minimal-code.md): about to write a helper that may already exist; keeping code dense
-- [edge-cases.md](references/edge-cases.md): nil, empty, stale, duplicate, reused, or departed state a function will meet
-- [luau-language.md](references/luau-language.md): coercion, table copies, `require`, typing depth, `vector`, `buffer`, `math`, `task.spawn` vs `task.defer`, deferred events, error handling, time APIs, native codegen
+- [minimal-code.md](references/minimal-code.md): before a helper that may already exist
+- [edge-cases.md](references/edge-cases.md): nil, empty, stale, duplicate, or departed state
+- [luau-language.md](references/luau-language.md): truthiness, tables, `require`, types, `vector`, `buffer`
+- [luau-runtime.md](references/luau-runtime.md): `task` scheduling, deferred events, error handling, time APIs
 
-**Implementing a known system.** Read the one file whose domain matches; each gives assembly order and case-specific failure modes.
+**Implementing a known system**
 
 - [cases/data-economy.md](references/cases/data-economy.md): player data, currency, inventory, trading
 - [cases/monetization.md](references/cases/monetization.md): Developer Products, passes, subscriptions, paid random items
 - [cases/progression.md](references/cases/progression.md): leaderboards, daily rewards, streaks, offline progress
-- [cases/combat.md](references/cases/combat.md): hit validation, abilities and cooldowns, projectiles, NPC AI
-- [cases/session-flow.md](references/cases/session-flow.md): rounds and matches, matchmaking and reserved servers, cross-server events
-- [cases/world-interaction.md](references/cases/world-interaction.md): interactables and prompts, placement and building, pets and followers
-- [cases/client-infra.md](references/cases/client-infra.md): HUD and state sync, rate limiting and anti-cheat, analytics instrumentation
+- [cases/combat.md](references/cases/combat.md): hits, abilities, projectiles, NPC AI
+- [cases/session-flow.md](references/cases/session-flow.md): rounds, matchmaking, cross-server events
+- [cases/world-interaction.md](references/cases/world-interaction.md): prompts, placement, building, pets
+- [cases/client-infra.md](references/cases/client-infra.md): HUD sync, rate limiting, anti-cheat, analytics
 
-**Deepening a concern**
+**One concern in depth**
 
-- [performance.md](references/performance.md): hot loops, memory, network traffic, physics queries, rendering, profiling
-- [device-performance.md](references/device-performance.md): frame budget in ms, low-end devices, quality degradation, time-slicing, per-player bandwidth
-- [patterns/data.md](references/patterns/data.md): state ownership, data stores and version history, failure policy after the last retry, per-owner locks
-- [patterns/network.md](references/patterns/network.md): remotes, cross-server (MemoryStore, MessagingService, reserved servers), StreamingEnabled
-- [patterns/lifecycle.md](references/patterns/lifecycle.md): connection cleanup, character lifecycle (Humanoid vs CCL), object pooling
-- [patterns/world.md](references/patterns/world.md): CollectionService binding and attributes, client input, anti-patterns to reject on sight
-- [security.md](references/security.md): anti-exploit, remote validation depth, movement sanity checks, text filtering
-- [monetization-policy.md](references/monetization-policy.md): `ProcessReceipt`, Developer Products and passes, regional prices in trades, PolicyService, paid random items and odds, ads, the in-experience link ban
-- [growth-apis.md](references/growth-apis.md): AnalyticsService funnels, journeys, and events, player segments, experiments, experience notifications, referrals
-- [server-authority.md](references/server-authority.md): movement, physics, input, camera, animation timing, `BindToSimulation`, network ownership
-- [ui-crossplatform.md](references/ui-crossplatform.md): UI construction, cross-platform and accessibility, input devices
-- [ui-design.md](references/ui-design.md): building or restyling a screen: the token system, what makes UI read as generated, readability numbers, and the build and verify loop
-- [instances.md](references/instances.md): non-script Instances (Part, MeshPart, Model, decals, constraints, lights, audio), asset IDs, and Studio build/read-back
-- [genres.md](references/genres.md): simulator, FPS, obby, RPG, racing, horror, social, tower defense, battlegrounds
+- [patterns/data.md](references/patterns/data.md): state ownership, data stores, failure policy, locks
+- [patterns/network.md](references/patterns/network.md): remotes, cross-server messaging, streaming
+- [patterns/lifecycle.md](references/patterns/lifecycle.md): connection cleanup, characters, pooling
+- [patterns/world.md](references/patterns/world.md): tags, attributes, input on every device, anti-patterns
+- [runtime-rules.md](references/runtime-rules.md): card items 3 to 7 in full, with their limits
+- [security.md](references/security.md): exploits, remote validation, movement checks, text filtering
+- [server-authority.md](references/server-authority.md): movement, physics, input, camera, or animation timing
+- [performance.md](references/performance.md) and [performance-profiling.md](references/performance-profiling.md): hot loops and queries; memory, network, and the profilers
+- [device-performance.md](references/device-performance.md): frame budgets and low-end devices
+- [monetization-policy.md](references/monetization-policy.md): receipts, passes, regional prices, PolicyService, odds, ads
+- [growth-apis.md](references/growth-apis.md): analytics events, experiments, notifications, referrals
+- [ui-crossplatform.md](references/ui-crossplatform.md) and [ui-design.md](references/ui-design.md): building UI for every device; how a screen should look
+- [instances.md](references/instances.md): parts, meshes, constraints, lights, and audio
+- [genres.md](references/genres.md) and [limits-budgets.md](references/limits-budgets.md): lookup tables by genre and by platform limit; search for the row
 
-**Process**
+**Studio, tools, and teams**
 
-- [workflow.md](references/workflow.md): session-setup decisions, supervision behavior, opening a review, the preflight before a non-trivial system
-- [verification.md](references/verification.md): proving a change works: playtests, multi-client sessions, test injection, telemetry, the command-bar VM pitfall
-- [studio-mcp.md](references/studio-mcp.md): a Studio MCP connection: which tool, what is irreversible, how not to burn tokens
-- [open-cloud.md](references/open-cloud.md): `open_cloud_invoke` and MCP Permissions: classifying and looking up each call, data stores, publishing, prices, bans, rollback
-- [external-editors.md](references/external-editors.md): the project is edited outside Studio: Script Sync, Rojo, Argon, Azul, and the toolchain around them
-- [team-workflow.md](references/team-workflow.md): git beside a place file, branch places, tree ownership, the review gate, shipping
-- [diagnosis.md](references/diagnosis.md): a reported symptom with no file named yet: narrowing, reproducing, and confirming the cause before any fix
-- [false-positives.md](references/false-positives.md): reviewing code: whether a finding is real, how severe, what not to flag
-- [review-checklist.md](references/review-checklist.md): **finishing any task**, the completion gate before calling work done
-- [evaluation-matrix.md](references/evaluation-matrix.md): auditing a project on request: scope, evidence, a 1 to 5 score per dimension, and an honest report
-- [release-readiness.md](references/release-readiness.md): shipping a place: the pre-publish gate
-- [publishing.md](references/publishing.md): no Luau to write: discovery, the store listing, icons and thumbnails, maturity and age tiers, marketing the platform forbids, the launch checklist
-- [live-ops.md](references/live-ops.md): the game is live: reading analytics, retention targets, falling impressions, Ads Manager and search ads, events and notifications, the first 90 days
-- [api-currency.md](references/api-currency.md): whether a newer engine or Luau API is confirmed before relying on it or calling it missing
-- [limits-budgets.md](references/limits-budgets.md): platform ceilings for DataStore, MemoryStore, messaging, attributes, animation tracks
+- [studio-mcp.md](references/studio-mcp.md) and [studio-mcp-safety.md](references/studio-mcp-safety.md): which Studio tool to use; preflight and calls with no undo
+- [open-cloud.md](references/open-cloud.md) and [open-cloud-workflows.md](references/open-cloud-workflows.md): classify each call before it is sent; live errors, test servers, releases, API keys
+- [external-editors.md](references/external-editors.md): Script Sync, Rojo, Argon, Azul
+- [team-workflow.md](references/team-workflow.md): git beside a place file, environments, review gate
+- [verification.md](references/verification.md): playtests, several clients, telemetry
 
-`limits-budgets.md`, `genres.md`, and `edge-cases.md` are lookup tables. Grep the row you need.
+**Reviewing, diagnosing, and shipping**
 
-## User Authority
+- [diagnosis.md](references/diagnosis.md): a symptom with no file named
+- [false-positives.md](references/false-positives.md) and [false-positives-regression.md](references/false-positives-regression.md): before reporting any finding; the catalog of correct code that looks wrong
+- [evaluation-matrix.md](references/evaluation-matrix.md): a scored audit of a project
+- [workflow.md](references/workflow.md): session setup, supervision levels, the preflight for a system
+- [review-checklist.md](references/review-checklist.md): **the last step of every task**
+- [release-readiness.md](references/release-readiness.md): before a place is published
+- [publishing.md](references/publishing.md) and [live-ops.md](references/live-ops.md): store page, age tiers, and discovery; analytics, ads, and events after launch
 
-This skill is guidance, not a mandate. **Full control stays with the user.**
+**Whether an API is current:** [engine, physics, and world](references/currency/engine-physics-world.md), [Luau and runtime](references/currency/luau-runtime-task.md), [UI, input, and audio](references/currency/ui-input-audio.md), [cloud, data, and publishing](references/currency/cloud-data-publishing.md)
 
-- The user's explicit instructions override any convention here. If an instruction conflicts with a runtime rule, state the risk once, briefly, then follow the user's decision.
-- No unrequested refactors, restructuring, new files, or "while I'm here" cleanups. Recommend; don't act.
-- **Language:** reply in the language the user writes in. Code, identifiers, and Documentation Comments follow the language the project already uses, and English when there is no precedent (card item 2). A request in any language gets the full skill; no rule here depends on the language of the request.
-- Invoked with no task ("use best practices", "follow this skill from now on"): acknowledge that the standards are active and stop. No codebase analysis, no setup questions ([workflow.md](references/workflow.md#advisory-invocation-no-specific-task)).
+## User authority
 
-## Session Setup (decide once, then cache)
+The user keeps full control.
 
-Five decisions govern every later task. Resolve each **once**, at the first task that needs it, cache it, and never re-ask per file. How to resolve each, and how the supervision level modifies it: [workflow.md](references/workflow.md#session-setup-resolving-the-five-decisions).
+- Their explicit instructions override any convention here. When one conflicts with a runtime rule, state the risk once, then follow the decision.
+- No unrequested refactors, new files, or cleanups. Recommend instead.
+- Reply in the user's language. Code and comments follow the language the project uses, and English when there is no precedent.
+- Invoked without a task, confirm that the standards are active and stop ([workflow.md](references/workflow.md#advisory-invocation-no-specific-task)).
 
-| Decision | Default when unresolved |
+## Session setup (decide once, then cache)
+
+Settle each decision at the first task that needs it, and never ask again per file ([workflow.md](references/workflow.md#session-setup-resolving-the-five-decisions)).
+
+| Decision | Default |
 |---|---|
-| **Supervision level**: `!ask`/`!bal`/`!go` inline, or the invocation argument `ask`/`bal`/`go` | **Balanced**; never ask which level the user wants, absence *is* the answer |
-| **Default vs Adaptive mode** | **Default** for new files; for edits, match the file being edited and note the assumption |
-| **Community libraries** | **None**: use the built-in patterns |
-| **Server Authority** | **OFF**: most places are not server-authoritative, and assuming otherwise produces confidently wrong code |
-| **Environment facts**: `SignalBehavior`, `StreamingEnabled`, rig type, strictness header | Assume none of them; each inverts correct guidance between values |
+| Supervision: `!ask`, `!bal`, or `!go` in a message, or the argument `ask`, `bal`, `go` | Balanced. Never ask which level the user wants |
+| Default or Adaptive mode | Default for new files. When editing, match the file ([adaptive-mode.md](references/adaptive-mode.md)) |
+| Community libraries | None. One that the project uses wins for its concern |
+| Server Authority | Off. Never migrate a project on this skill's initiative |
+| `SignalBehavior`, `StreamingEnabled`, rig type, strictness | Assume none. Check the place or ask |
 
-*Default* applies these conventions as written; *Adaptive* proposes an adaptation of the project's own style and waits for confirmation ([adaptive-mode.md](references/adaptive-mode.md)). Only style and structure adapt, and a community library wins for the concern it owns. **Never migrate a project to Server Authority on this skill's initiative**: it changes how movement, physics, and input work across the whole place.
+Find out where the source lives before the first write: in Studio, or in files that a sync tool owns. A wrong guess overwrites the user's work ([external-editors.md](references/external-editors.md)). Never start, stop, or reconfigure a sync session unasked.
 
-### Review/refactor mode
+## From request to done
 
-One severity per finding (**Blocker / Correctness / Advisory**), after the confidence gate; Advisory is proposed, never forced, and unrelated code is never reformatted. Gate and calibration: [workflow.md](references/workflow.md#reviewrefactor-mode). What not to flag: [false-positives.md](references/false-positives.md).
+1. **Scope.** For a whole feature, note what the player does, what the server owns, and what is saved. Ask at most three questions, and only when the answer changes the design, the economy, or saved data. Decide the rest and list it.
+2. **Preflight.** Before a system with real parts, settle the case, the platform limits, the server and client split, what already exists, and how you will prove it ([workflow.md](references/workflow.md#system-design-preflight)).
+3. **Build one thin path** through server, client, and screen first, then widen it.
+4. **Prove it.** Play the flow, with two clients when a remote is involved and a rejoin when data is saved ([verification.md](references/verification.md)). Without a Studio connection, say that the playtest is open and give the steps.
+5. **Finish** with [review-checklist.md](references/review-checklist.md).
 
-A reported symptom with no file named is diagnosed before anything is changed. Reaching for the first plausible file produces a change that looks like a fix and leaves the defect in place ([diagnosis.md](references/diagnosis.md)).
+**A review** gives each finding one severity, Blocker, Correctness, or Advisory, after the confidence gate ([workflow.md](references/workflow.md#reviewrefactor-mode)). Advisory items are proposed, never applied. **A symptom** without a file is diagnosed before anything changes, because the first plausible file often hides the real cause.
 
-## Environment & Scale
+## Writing rules the card leaves out
 
-- **Detect the project environment first**: Studio-native, or a filesystem project synced by Script Sync, Rojo, Argon, or Azul. **Which side is the source of truth differs per tool**, and assuming wrong overwrites the user's work ([external-editors.md](references/external-editors.md)). Never start, stop, or reconfigure a sync session unasked. On an MCP connection, [studio-mcp.md](references/studio-mcp.md) applies before any write, and [open-cloud.md](references/open-cloud.md) before any `open_cloud_invoke` call. Look up an unsure endpoint in Roblox's docs before asking the user.
-- **Two authorities for engine facts.** Whether a member exists: the versioned API dump or an in-Studio probe. What it does: the Engine API Reference. The docs site lags the engine, so a member missing from it is undocumented, not nonexistent. Cite the check, or say "unverified" and name the one that would settle it ([api-currency.md](references/api-currency.md#how-to-verify-the-toolbox)).
-- **Maturity tags:** **[GA]** safe as a default, **[Beta]** opt-in and may change, **[Undocumented]** shipped with no reference page (probe its semantics), **[Verify]** confirm in the target place, **[UNVERIFIED]** unconfirmed by this skill. Offer a [Beta] feature with its status and recommend the stable path.
-- **Scale the ceremony to the script.** Scripts under about 40 lines may use the three top-level headers alone. **Pure data and type modules** (config tables, item catalogs, shared types) are exempt from the three-section layout.
+- Names: `PascalCase` for services, module tables, and public functions, `camelCase` for locals, private functions, and Instances, `UPPER_SNAKE_CASE` for configuration.
+- Get services with `game:GetService()`. The `workspace` global is fine.
+- Order `require()` calls by source: ServerScriptService, ServerStorage, ReplicatedStorage, Workspace, then script-relative.
+- Wrap `DataStore`, `MarketplaceService`, `HttpService`, and `TeleportService` calls in `pcall` with retries and a stated failure policy ([patterns/data.md](references/patterns/data.md#failure-policy-what-happens-after-the-last-retry)).
+- Replace what you supersede: never leave an old script running that writes the same data store key, remote, or state as the new one.
+- Give every player action touch, keyboard, and gamepad input, also when the request names only a button. Never let a rate limit drop the message that ends the action ([patterns/world.md](references/patterns/world.md#input-client)).
+- Bind by tags and attributes, and assume no folder layout.
+- A script under about 40 lines needs only the three headers. Pure data and type modules need none.
 
-## Script Section Layout
+## Engine facts
 
-Card items 1 and 2 hold the layout and comment rules. The card omits two things:
+The versioned API dump or a probe in Studio settles whether a member exists. The Engine API Reference settles what it does. The docs lag the engine, so a member missing there is undocumented, not nonexistent. Name your source, or say "unverified".
 
-- **Module requires** are ordered by source: ServerScriptService, ServerStorage, ReplicatedStorage, Workspace, then script-relative, counting only locations the script can reach.
-- **Function order inside FUNCTIONS** and the contents of each VARIABLES subsection are specified, not free.
-
-Full specification, with the header hierarchy and worked rejections: [section-layout.md](references/section-layout.md). Annotated templates: [templates.md](references/templates.md).
-
-## Language & Style Rules
-
-Those that apply on nearly every task:
-
-- **Naming:** `PascalCase` services and module tables, `camelCase` locals, functions, and Instance references, `UPPER_SNAKE_CASE` Configuration constants. Module publics `PascalCase`, privates `camelCase`.
-- Always `game:GetService()`, never direct indexing (the `workspace` global is fine).
-- Card item 10 lists the common deprecated APIs; the full list is in [style-rules.md](references/style-rules.md). Discouraged but working APIs (the `Instance.new` parent argument, `FireAllClients`) are not deprecated and are Advisory at most.
-- Guard external and yielding calls (`DataStore`, `MarketplaceService`, `HttpService`, `TeleportService`) with `pcall`, a retry policy, and a stated failure policy ([patterns/data.md](references/patterns/data.md#failure-policy-what-happens-after-the-last-retry)).
-- **Stay framework-agnostic:** bind by tags and attributes, discover by service, assume no folder layout.
-
-## Runtime Rules
-
-Card items 3 to 7 are the rules; network budgeting is the one the card leaves out. Full statements, the scope that keeps each from being over-applied, and the domain file behind each: [runtime-rules.md](references/runtime-rules.md). They hold in every mode, level, and library. Before flagging a violation, check the scoped exceptions in [false-positives.md](references/false-positives.md).
-
-## Before and After a System
-
-- **Before** any non-trivial system, settle the five preflight questions in order: which case, which ceilings, which server/client split and owner per fact, whether it already exists, and how it will be proven ([workflow.md](references/workflow.md#system-design-preflight)). Movement, input, camera, animation timing, or simulation stepping resolve the Server Authority decision first.
-- **After**, before calling any Luau work finished, run [review-checklist.md](references/review-checklist.md). Read it at the end of the task, not the start.
+Tags: **[GA]** safe default, **[Beta]** opt-in only, **[Undocumented]** shipped without a page, **[Verify]** confirm in the target place, **[UNVERIFIED]** not confirmed.

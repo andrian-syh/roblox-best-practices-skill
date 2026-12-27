@@ -1,17 +1,8 @@
-# Session Workflow
+# Session workflow
 
 How a session is set up and how a task is opened. SKILL.md carries the decisions and their safe defaults; this file carries how to resolve each one, how the supervision level modifies it, and the preflight run before a non-trivial system is built.
 
 Nothing here is a code rule. The Non-Negotiable Runtime Rules and the safety items in SKILL.md hold in full through every setting on this page.
-
-## Contents
-
-- [Session setup: resolving the five decisions](#session-setup-resolving-the-five-decisions)
-- [The two modes](#the-two-modes)
-- [Supervision levels](#supervision-levels)
-- [Advisory invocation (no specific task)](#advisory-invocation-no-specific-task)
-- [Review/refactor mode](#reviewrefactor-mode)
-- [System Design Preflight](#system-design-preflight)
 
 ## Session setup: resolving the five decisions
 
@@ -22,8 +13,8 @@ Five decisions govern every later task. Resolve each **once**, cache the answer 
 | **Supervision level** | Inline token (`!ask`/`!bal`/`!go`) or a plain-words declaration ("watch every step", "stop asking, just go") > invocation argument (`ask` after the skill's slash command) > configured level > default ([precedence](#supervision-levels)) | **Balanced**: never ask which level the user wants; absence *is* the answer | [below](#supervision-levels) |
 | **Default vs Adaptive mode** | Obey an explicit statement; otherwise ask once if an existing codebase has visible conventions | **Default** for new files; for edits, match the file being edited and note the assumption | [adaptive-mode.md](adaptive-mode.md) |
 | **Community libraries** | Ask once, or detect from `require()`s and `wally.toml` | **None**: use the built-in patterns | [community-libraries.md](community-libraries.md) |
-| **Server Authority** | Scan for `AuthorityMode`/`BindToSimulation`, and ask once at the first task touching movement, physics, input, camera, animation timing, network ownership, or hit registration. **Read `Workspace.AuthorityMode` first**: scripts, plugins, and MCP `execute_luau` can read it from engine 746. On an older Studio the read throws `lacking capability RobloxScript`; wrap it in the `probe` helper and treat a failure as *unknown*, which means ask ([api-currency.md](api-currency.md#how-to-verify-the-toolbox)) | **OFF**: most places are not server-authoritative, and assuming otherwise produces confidently wrong code | [server-authority.md](server-authority.md) |
-| **Environment facts** | On the first task touching signals, streaming, rigs, or typing: read `Workspace.SignalBehavior`, `StreamingEnabled`, the rig type, and the file's strictness header once; cache for the session like everything else here. Probe rather than read bare: `StreamingEnabled` comes back fine, but sibling `Workspace` properties that exist in the dump are unreadable at tool security | Do not assume any of them: each inverts correct guidance between values. A read that fails means **unknown**, never a default | [luau-language.md](luau-language.md#deferred-engine-events) · [patterns/network.md](patterns/network.md#streaming-streamingenabled) |
+| **Server Authority** | Scan for `AuthorityMode`/`BindToSimulation`, and ask once at the first task touching movement, physics, input, camera, animation timing, network ownership, or hit registration. **Read `Workspace.AuthorityMode` first**: scripts, plugins, and MCP `execute_luau` can read it from engine 746. On an older Studio the read throws `lacking capability RobloxScript`; wrap it in the `probe` helper and treat a failure as *unknown*, which means ask ([currency/engine-physics-world.md](currency/engine-physics-world.md)) | **OFF**: most places are not server-authoritative, and assuming otherwise produces confidently wrong code | [server-authority.md](server-authority.md) |
+| **Environment facts** | On the first task touching signals, streaming, rigs, or typing: read `Workspace.SignalBehavior`, `StreamingEnabled`, the rig type, and the file's strictness header once; cache for the session like everything else here. Probe rather than read bare: `StreamingEnabled` comes back fine, but sibling `Workspace` properties that exist in the dump are unreadable at tool security | Do not assume any of them: each inverts correct guidance between values. A read that fails means **unknown**, never a default | [luau-language.md](luau-runtime.md#deferred-engine-events) · [patterns/network.md](patterns/network.md#streaming-streamingenabled) |
 
 **Never migrate a project to Server Authority on this skill's initiative**: recommend, explain the cost, let the user decide.
 
@@ -37,7 +28,7 @@ Only stylistic and structural conventions adapt. The Non-Negotiable Runtime Rule
 
 ## Supervision levels
 
-Set the level at invocation (the skill's slash command followed by `bal`) or with an inline token anywhere in a message. The argument accepts the bare word or the token form (`ask` and `!ask` are the same thing), is case-insensitive, and the long names `supervised`/`balanced`/`autonomous` work too. **Precedence, highest first:** an inline token or a plain-words declaration in the current message, then the invocation argument, then the configured level (`${user_config.supervision}`, when the host fills it in and it names `ask`, `bal`, or `go`), then **Balanced**. An unrecognized argument counts as no argument and falls through to the next tier; never ask the user to pick one, and never treat it as an error.
+Set the level at invocation (the skill's slash command followed by `bal`) or with an inline token anywhere in a message. The argument accepts the bare word or the token form (`ask` and `!ask` are the same thing), is case-insensitive, and the long names `supervised`/`balanced`/`autonomous` work too. **Precedence, highest first:** an inline token or a plain-words declaration in the current message, then the invocation argument, then the configured plugin `supervision` setting (when it resolves to `ask`, `bal`, or `go`), then **Balanced**. An unrecognized argument counts as no argument and falls through to the next tier; never ask the user to pick one, and never treat it as an error.
 
 Invoking with an empty argument, or none, is [advisory invocation](#advisory-invocation-no-specific-task): acknowledge that the standards are active, at the level the precedence above resolves to, and stop.
 

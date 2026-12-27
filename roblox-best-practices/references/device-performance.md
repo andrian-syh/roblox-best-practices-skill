@@ -32,7 +32,7 @@ Consequences:
 - A single `Heartbeat` callback that takes 8 ms has already spent half a 60 FPS frame on its own.
 - Cost scales with entity count. Measure at the maximum realistic population, not with one test object ([verification.md](verification.md)).
 - Work that cannot fit in a frame must be **spread across frames**, not made faster in place.
-- Attribute the cost before optimizing: the Client CPU Time Breakdown splits Scripts, Networking, Physics, Animation, and Miscellaneous ([performance.md](performance.md#measurement-never-optimize-blind)). A physics-bound experience is not fixed by tightening Luau.
+- Attribute the cost before optimizing: the Client CPU Time Breakdown splits Scripts, Networking, Physics, Animation, and Miscellaneous ([performance.md](performance-profiling.md#measurement-never-optimize-blind)). A physics-bound experience is not fixed by tightening Luau.
 
 ## Time-slicing bulk work
 
@@ -73,11 +73,11 @@ end
 
 ## Device tiers
 
-Assume a wide spread of hardware and design for the bottom of it. The demographics and the low-tier draw-call and triangle budgets are Roblox's own published figures; the client RAM figure and the mid-tier row are this skill's heuristics ([api-currency.md](api-currency.md)), to plan with but never to quote as a limit.
+Assume a wide spread of hardware and design for the bottom of it. The demographics are Roblox's own published figures. The low-tier draw-call and triangle budgets repeat a worked example from its docs, and the client RAM figure and the mid-tier row are this skill's heuristics ([currency/engine-physics-world.md](currency/engine-physics-world.md)), to plan with but never to quote as a limit.
 
 | Tier | Reality and demographic | Budgets |
 |---|---|---|
-| **Low** | **~65% of players are on Android** (~60% have 2–4 GB RAM, ~35% have 4–8 GB). 50%+ player base scores 10,000–20,000 on Passmark. Susceptible to **Error 292 (OOM)**. Thermal-throttles under sustained load. **This is the baseline.** | Draw calls <= 1,000; Triangles <= 1,000,000; Client RAM <= 400–500 MB |
+| **Low** | **~65% of players are on Android** (~60% have 2 to 4 GB RAM, ~35% have 4 to 8 GB). 50%+ player base scores 10,000 to 20,000 on Passmark. Susceptible to **Error 292 (OOM)**. Thermal-throttles under sustained load. **This is the baseline.** | Draw calls <= 1,000; Triangles <= 1,000,000; Client RAM <= 400 to 500 MB |
 | **Mid** | Recent phones, low-end laptops, older consoles. | Draw calls <= 2,000; Triangles <= 2,500,000 |
 | **High** | Desktops and current consoles. | Scaling headroom for post-fx & uncapped FPS |
 
@@ -85,7 +85,7 @@ Assume a wide spread of hardware and design for the bottom of it. The demographi
 - **On the device itself:** Developer Console (`F9`) for memory, the MicroProfiler for frame data, and the Performance Stats overlay for FPS, memory, and ping. Check the things only real hardware shows: thermal behavior, cellular and weak-Wi-Fi conditions, touch target size, UI readability at arm's length, and input-method switching.
 - Use `Shift+F2` debug stats to see where a scene stands against the low-tier budgets.
 - **Build for low and scale up.** Adding effects for strong devices is easy; discovering the game is unplayable on a phone after launch is not.
-- **Thermal throttling testing:** run a continuous 10–15 minute active gameplay session on hardware. A steady decline in FPS over time indicates CPU/GPU downclocking due to heat; isolate sustained hot paths in the MicroProfiler.
+- **Thermal throttling testing:** run a continuous 10 to 15 minute active gameplay session on hardware. A steady decline in FPS over time indicates CPU/GPU downclocking due to heat; isolate sustained hot paths in the MicroProfiler.
 - **Never infer power from input type.** `UserInputService.TouchEnabled` says a touchscreen exists, not that the device is weak, and the reverse is equally wrong. The existing rule against branching on it for input ([ui-crossplatform.md](ui-crossplatform.md#cross-platform-ux)) applies here for the same reason.
 - Infer capability from **observed frame time**, which is the only honest signal available at runtime, and let the player override it.
 - Test with a full server at the maximum realistic entity and player count, not with two testers in an empty place.
@@ -106,23 +106,20 @@ Roblox ships settings that buy more headroom than most script optimization, and 
 | `StreamingIntegrityMode` | `PauseOutsideLoadedArea` | Balanced integrity |
 | `StreamingMinRadius` | `64` (default) | Maximizes scaling headroom for low-end devices |
 | `StreamingTargetRadius` | `1024` (default) | Balances visibility against memory |
-| `StreamOutBehavior` | `Opportunistic` / `LowMemory` | Aggressive client-side collection, lower memory |
+| `StreamOutBehavior` | `Opportunistic` | Removes regions beyond the target radius even without memory pressure. The default, `LowMemory`, waits until memory runs low |
 
-**Adaptive streaming radius** (`Workspace.StreamingAdaptiveRadius`) lets the engine move the radius itself in response to the client's conditions, instead of holding the fixed `StreamingMinRadius`/`StreamingTargetRadius` pair above for every device. It is a **boolean** that, like the streaming settings above, a game script cannot read or set: only a plugin or Open Cloud can ([api-currency.md](api-currency.md#engine)). What it is **not** is documented: no reference page says how the engine picks a radius once it is on, so it is a switch to measure rather than a recommended default. Turn it on, profile on a low-end device, and keep the fixed radii if the measurement does not improve.
+**Adaptive streaming radius** (`Workspace.StreamingAdaptiveRadius`) lets the engine move the radius itself in response to the client's conditions, instead of holding the fixed `StreamingMinRadius`/`StreamingTargetRadius` pair above for every device. It is a **boolean** that, like the streaming settings above, a game script cannot read or set: only a plugin or Open Cloud can ([currency/engine-physics-world.md](currency/engine-physics-world.md)). What it is **not** is documented: no reference page says how the engine picks a radius once it is on, so it is a switch to measure rather than a recommended default. Turn it on, profile on a low-end device, and keep the fixed radii if the measurement does not improve.
 
-**Frustum streaming** (`Player.FrustumStreaming`, a `FrustumStreamingMode` of `Default`, `Enabled`, `Disabled`, or `Automatic`) streams by what the camera can see rather than by radius alone, which cuts loaded content sharply in experiences with a mostly forward-facing camera. It is **[GA]** ([api-currency.md](api-currency.md#engine)): `Default` currently behaves like `Disabled`, and `Automatic` lets the engine decide from the player's bandwidth, device memory, and gameplay. It trades against fast camera turns, since content behind the player may need to stream in when they spin. Test that case on a low-end device before enabling it, and keep gameplay-critical anchors persistent regardless.
+**Frustum streaming** (`Player.FrustumStreaming`, a `FrustumStreamingMode` of `Default`, `Enabled`, `Disabled`, or `Automatic`) adds what the camera sees beyond the streaming radius, for scopes, fast vehicles, and free cameras. It never shrinks the normal streaming area: it loads more instances and costs client memory, so it is not a low-end lever. It is **[GA]** ([currency/engine-physics-world.md](currency/engine-physics-world.md)): `Default` currently behaves like `Disabled`, and `Automatic` turns it on, after a short delay, for a narrow field of view, high speed toward the view, or a camera far from the replication focus. Only the server can set it. Measure client memory on a low-end device before enabling it, and keep gameplay-critical anchors persistent regardless.
 
 **SLIM avatars** deserve their own note in crowded experiences, where avatars dominate cost. The engine swaps between SLIM and real models based on available resources and throttles SLIM animation by scene importance and bandwidth. It covers standard-rig avatars including body, head, layered clothing, and accessories, plus changes made between `CharacterAdded` and `CharacterAppearanceLoaded`. It **excludes** R6, NPCs, custom proportions or body parts, and appearance changes made after `CharacterAppearanceLoaded`. `Workspace.EnableSLIMAvatars` **cannot be set from a script**: it is configured in Studio. Set `Model.LevelOfDetail` to `SLIM` for non-avatar models in the same situation.
 
 **Asset and rendering choices that cost nothing at runtime:**
 
-- **GPU Texture Memory is Pixel-Bound, not Disk-Bound:** Roblox transcodes all images to internal GPU formats; disk compression and color profiles do **not** reduce GPU memory usage. A 1024x1024 texture consumes **4x the GPU memory** of a 512x512 texture. Cap environmental textures at <= 512x512, small props at <= 256x256, and bundle 2D UI into *Sprite Sheets* (`ImageRectOffset` / `ImageRectSize`).
-- **GPU Draw Call Instancing:** the engine batches identical meshes into 1 draw call **only when they share the same Asset ID**, identical `SurfaceAppearance`, or identical material/texture. Importing an entire scene as one piece creates unique asset IDs and destroys instancing; import assets once as Packages and duplicate them in Studio.
+- **GPU Texture Memory is Pixel-Bound, not Disk-Bound:** Roblox transcodes all images to internal GPU formats; disk compression and color profiles do **not** reduce GPU memory usage. A 1024x1024 texture consumes **4x the GPU memory** of a 512x512 texture. Budget `1024` per map for large surfaces and `512` or less for small props, and bundle 2D UI into *Sprite Sheets* (`ImageRectOffset` / `ImageRectSize`).
+- **GPU Draw Call Instancing:** meshes with the same `MeshContent` batch into one draw call when their `SurfaceAppearance` objects are identical; without one, when their `TextureContent` is identical; and with neither, when their materials are identical. Importing an entire scene as one piece creates unique asset IDs and destroys instancing; upload each mesh once and duplicate it in Studio.
 - **Avoid Layered Transparency Overdraw:** placing multiple semi-transparent parts (glass, foliage alpha masks, layered particle emitters) in front of each other forces the GPU to redraw overlapping pixels repeatedly (hundreds of thousands of overdrawn pixels). Use transparency `0` or `1` where possible, and disable `BasePart.CastShadow` on decorative foliage.
-- **Prefer built-in materials to custom textures**, which conserves memory directly.
-- **Reuse meshes and textures** by resizing, rotating, and overlapping rather than importing near-duplicates, and use packages so the same asset does not enter the place under several IDs.
-- **Trim sheets and a single tinted texture** beat separate colored variants: one texture plus `SurfaceAppearance.Color` covers what several uploads otherwise would.
-- **Set `MeshPart.RenderFidelity` to `Automatic` or `Performance`**, and give identical meshes the same `MeshContent` and the same `SurfaceAppearance`/`TextureContent` so the engine can batch them.
+- **Reuse instead of re-uploading:** prefer built-in materials, reuse one mesh and texture at many sizes and rotations, tint variants with `SurfaceAppearance.Color` instead of uploading recolors, and keep `MeshPart.RenderFidelity` at `Automatic`. Where roblox-optimum is installed, the `art-world` skill's `references/building.md` holds the full authoring rules.
 - **Restrain `ContentProvider:PreloadAsync()`** to the first screen, and audit join payloads: both belong to [Join time](#join-time) below.
 
 ## The degradation ladder
@@ -167,11 +164,11 @@ Server cost is shared, but bandwidth is paid per client, and weak devices usuall
   - *Network Ping:* physical transmission round-trip time (geography).
   - *Data Ping:* round-trip time through the replication system, queues, and TCP-like retransmissions.
   - If **Data Ping is significantly higher than Network Ping**, the replication queues are congested; throttle remote invocations or compress payloads.
-- Prefer free replication (attributes, tags, property replication) over custom remotes for state clients merely display ([performance.md](performance.md#network)).
+- Prefer free replication (attributes, tags, property replication) over custom remotes for state clients merely display ([performance.md](performance-profiling.md#network)).
 - Send deltas rather than whole states, batch into one payload per tick, and use `UnreliableRemoteEvent` for loss-tolerant high-frequency data.
 - For bulk or high-frequency numeric data, `buffer` serialization is dramatically smaller than tables of numbers.
 - Hard ceilings for stores, messaging, and attributes: [limits-budgets.md](limits-budgets.md).
-- Verify under real conditions with Advanced Network Simulation at 100 to 200 ms with loss, not on localhost alone.
+- Verify under real conditions with the Network Simulator at 100 to 200 ms with loss, not on localhost alone.
 
 ## Memory on low-end devices
 
@@ -181,7 +178,7 @@ Ordered by how quickly each pushes a low-end device over:
 
 1. **Textures**: resolution and count. Pixel count dictates GPU RAM. Reuse asset IDs, since identical IDs share memory, and prefer built-in materials.
 2. **Avatar accessories and layered clothing**: dominant in social and hangout experiences. SLIM avatars are the engine's answer here; cap simultaneously loaded avatars where SLIM does not apply.
-3. **Instance count**: every part carries overhead even when idle and anchored. Streaming with `StreamOutBehavior = LowMemory` or `Opportunistic` reclaims aggressively.
-4. **Luau heap**: module-level tables keyed by player or instance are the usual leak ([performance.md](performance.md#memory)).
+3. **Instance count**: every part carries overhead even when idle and anchored. Streaming with `StreamOutBehavior = Opportunistic` reclaims distant regions early.
+4. **Luau heap**: module-level tables keyed by player or instance are the usual leak ([performance.md](performance-profiling.md#memory)).
 
 Watch the trend over a long session rather than a snapshot, and on real hardware rather than the emulator: the Developer Console memory view, `debug.setmemorycategory` for per-system attribution, and `gcinfo()` logged periodically for a leak trend line.

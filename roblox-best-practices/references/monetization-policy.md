@@ -2,16 +2,6 @@
 
 Taking money correctly and staying inside platform rules. The validation layers these calls sit behind are in [security.md](security.md); the assembly order for a specific monetization system is in [cases/monetization.md](cases/monetization.md).
 
-## Contents
-
-- [Purchases](#purchases)
-  - [ProcessReceipt (Developer Products): correctness rules](#processreceipt-developer-products-correctness-rules)
-  - [Choosing the product type](#choosing-the-product-type)
-- [Policy compliance (PolicyService)](#policy-compliance-policyservice)
-- [Paid random items](#paid-random-items)
-- [Ads in experiences](#ads-in-experiences)
-- [External links and off-platform references](#external-links-and-off-platform-references)
-
 ## Purchases
 
 ### ProcessReceipt (Developer Products): correctness rules
@@ -33,12 +23,12 @@ Taking money correctly and staying inside platform rules. The validation layers 
 | Game Pass | Perks that last while the pass is owned (VIP, x2 coins) | Check `UserOwnsGamePassAsync` each time access matters, never cache or save it: a free trial ends with no event. Gate permanent grants on `GetPassOwnershipAsync(...).Owned` ([free trials](https://create.roblox.com/docs/production/monetization/passes#free-trials)) |
 | Developer Product | Consumables, repeatable (currency, revives) | ProcessReceipt rules above |
 | Subscription | Recurring benefits | Check `MarketplaceService:GetUserSubscriptionStatusAsync` on join and listen to `Players.UserSubscriptionStatusChanged`; always handle lapse |
-| Paid access / Managed Pricing | Whole-experience monetization | Managed Pricing (regional + optimization) is platform-side; don't hardcode price displays: read from `GetProductInfoAsync` |
+| Paid access / Managed Pricing | Whole-experience monetization | Managed Pricing (regional + optimization) is platform-side; don't hardcode price displays: read from `GetProductInfoAsync`, but never its `ProductId` for an asset or pass |
 
-- **Prices vary by region.** Passes, avatar items and opted-in developer products can sell below their default price in some regions (up to 70% lower, never higher), so never compare against or display a hardcoded Robux amount: read `PriceInRobux` from `MarketplaceService:GetProductInfoAsync` (or `GetDeveloperProductsAsync`) at display time ([DevForum](https://devforum.roblox.com/t/-/3971235), [api-currency.md](api-currency.md#engine)).
+- **Prices vary by region.** Passes, avatar items and opted-in developer products can sell below their default price in some regions (up to 70% lower, never higher), so never compare against or display a hardcoded Robux amount: read `PriceInRobux` from `MarketplaceService:GetProductInfoAsync` (or `GetDeveloperProductsAsync`) at display time ([DevForum](https://devforum.roblox.com/t/3971235), [currency/cloud-data-publishing.md](currency/cloud-data-publishing.md)).
 - **Trades and gifts cross price regions.** An item bought cheaply in one region and traded or gifted to a player in another is price arbitrage. `MarketplaceService:GetUsersPriceLevelsAsync(userIds)` returns each user's price level from 1 to 1000, where 1000 is the full global price; gate a transfer on the difference between the two levels ([regional pricing](https://create.roblox.com/docs/production/monetization/regional-pricing#protect-your-trades-and-gifts)).
 - Never trust a client claim of ownership: verify server-side at the point of use. Pass checks are cached by Roblox, so do not cache them yourself; a cached or saved `true` outlives a free trial or a refund.
-- **Pass free trials** ([api-currency.md](api-currency.md#engine)). A trial gives a pass's full benefits for one session, and `PromptGamePassPurchaseFinished` fires with `purchaseSuccess = true` when it starts. `MarketplaceService:GetPassOwnershipAsync(player, passId)` returns `Owned` (purchased), `Active` (purchased or in a trial), and `StartTime`/`EndTime` during a trial; on the client it can query only the local player. Grant anything permanent only on `Owned`, and sell anything a player keeps, spends, or trades as a Developer Product ([passes](https://create.roblox.com/docs/production/monetization/passes#update-your-code-for-free-trials)).
+- **Pass free trials** ([currency/cloud-data-publishing.md](currency/cloud-data-publishing.md)). A trial gives a pass's full benefits for one session, and `PromptGamePassPurchaseFinished` fires with `purchaseSuccess = true` when it starts. `MarketplaceService:GetPassOwnershipAsync(player, passId)` returns `Owned` (purchased), `Active` (purchased or in a trial), and `StartTime`/`EndTime` during a trial; on the client it can query only the local player. Grant anything permanent only on `Owned`, and sell anything a player keeps, spends, or trades as a Developer Product ([passes](https://create.roblox.com/docs/production/monetization/passes#update-your-code-for-free-trials)).
 - Prompt purchases from the client (`PromptProductPurchase` etc. work there), but *effects* only ever originate from server-side verification.
 
 ## Policy compliance (PolicyService)
@@ -92,6 +82,7 @@ Random rewards earned through play, with no Robux or purchased currency spent, a
 ## Ads in experiences
 
 - **Gate on `AreAdsAllowed`.** A player for whom it is `false` sees no ad unit and no ad offer.
+- **Pre-roll ads run before the player reaches the game.** Roblox shows them and pays the creator; no script places them. `PlayerAdded` fires while the ad still plays, so start rounds, timers, and tutorials only once `Player.Presence` is `Connected` ([currency/cloud-data-publishing.md](currency/cloud-data-publishing.md)).
 - **Rewarded video.** The reward is a developer product, never Robux and never a random item. `AdService:GetAdAvailabilityNowAsync` says whether an ad can show, `CreateAdRewardFromDevProductId` builds the reward, and `ShowRewardedVideoAdAsync` plays it; the grant arrives through `ProcessReceipt`, so the receipt rules above apply in full. Read the `AdService` reference for which side calls each one before writing the flow.
 - Roblox publishes placement guidance and genre playbooks (obby, simulator, tycoon, RPG, shooter, survival, sports) for where a rewarded offer fits ([rewarded video optimization](https://create.roblox.com/docs/production/promotion/rewarded-video-optimization)).
 - Check availability when the offer is about to show, not on join. The offer names its reward, the player opts in with one clear action, and the grant follows at once. An ad never gates progress or covers the screen, and the reward is small enough not to inflate the economy.

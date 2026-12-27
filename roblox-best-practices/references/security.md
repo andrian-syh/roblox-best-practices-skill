@@ -9,19 +9,19 @@ What an exploiter can reach, and the server-side layers that stop them. Purchase
 - [Server-side validation layers](#server-side-validation-layers)
 - [Movement & physics sanity checks](#movement--physics-sanity-checks)
 - [Server Authority (engine-level)](#server-authority-engine-level)
-- [User-generated text (filtering)](#user-generated-text-filtering)
 - [Detection and the consequence ladder](#detection-and-the-consequence-ladder)
 - [Third-party assets and script capabilities](#third-party-assets-and-script-capabilities)
+- [User-generated text (filtering)](#user-generated-text-filtering)
 - [Logging & response](#logging--response)
 
 ## Threat model (assume all of these exist)
 
-Exploiters can: fire any RemoteEvent/RemoteFunction with any arguments at any rate; trigger any client-side interaction instance (`ProximityPrompt`, `ClickDetector`, `DragDetector`) from any distance, ignoring `Enabled` and distance properties; read *all* client-replicated code and data (LocalScripts, ModuleScripts in ReplicatedStorage, attribute values); move their character anywhere at any speed; delete/modify anything client-side. They can **not**: run code on the server, see ServerStorage/ServerScriptService, or modify other clients.
+Exploiters can: fire any RemoteEvent/RemoteFunction with any arguments at any rate; trigger any client-side interaction instance (`ProximityPrompt`, `ClickDetector`, `DragDetector`) from any distance, often ignoring `Enabled` and distance properties (the server checks distance only for a prompt's `Triggered`, and `Enabled` only for drag events); read *all* client-replicated code and data (LocalScripts, ModuleScripts in ReplicatedStorage, attribute values); move their character anywhere at any speed; delete/modify anything client-side. They can **not**: run code on the server, see ServerStorage/ServerScriptService, or modify other clients.
 
 Consequences:
 - Never put secrets (API keys, admin lists used for enforcement, hidden drop tables for earned rewards) in ReplicatedStorage or any client-visible location. Paid random item odds are the exception: policy requires showing them ([monetization-policy.md](monetization-policy.md#paid-random-items)). Enforcement data lives server-side; ReplicatedStorage holds only what clients legitimately need.
 - Client-side anti-cheat is a speed bump, not a wall: it may exist for honest-player UX, but every *decision* is server-side.
-- **Device trust is a server read.** `IntegrityService.EvaluatePlayerDeviceTrust` and `Player.DeviceTrustLevel` report whether a player's device passed hardware attestation, but only on the platforms listed in [api-currency.md](api-currency.md#engine); everywhere else the level is `Unknown`, and web browsers report `None`, so never act on `None` alone for a web player. Read it on the server, because a modified client can change what it reports, and treat `Unknown` as "no signal", never as "untrusted". It raises the cost of cheating; it does not replace server validation.
+- **Device trust is a server read.** `IntegrityService.EvaluatePlayerDeviceTrust` and `Player.DeviceTrustLevel` report whether a player's device passed hardware attestation, but only on the platforms listed in [currency/cloud-data-publishing.md](currency/cloud-data-publishing.md); everywhere else the level is `Unknown`, and web browsers report `None`, so never act on `None` alone for a web player. Read it on the server, because a modified client can change what it reports, and treat `Unknown` as "no signal", never as "untrusted". It raises the cost of cheating; it does not replace server validation.
 - Validate **client-reachable inputs**: RemoteEvents, RemoteFunctions, UnreliableRemoteEvents, and teleport data. Server-side `BindableEvent`/`BindableFunction` and internal module calls are **not** a trust boundary (an exploiter cannot reach them): don't apply client-style validation there ([false-positives.md](false-positives.md#security--validation-what-is-not-a-trust-boundary)). They are not a *correctness* free pass, though. Bindables marshal their arguments exactly like remotes do: tables are copied and lose identity, non-string keys become strings, mixed tables lose elements, `nil` entries break the payload, metatables are stripped ([patterns/network.md](patterns/network.md#what-survives-a-remote-call)), and `BindableFunction:Invoke()` yields forever when no `OnInvoke` is assigned. A plain module call shares data between server scripts without any of that.
 - Never execute strings or dynamic requires from client input; `loadstring`/`getfenv`/`setfenv` stay banned.
 - **Credentials belong in the secrets store, not in a script.** `HttpService:GetSecret(name)` returns a `Secret` object whose value can never be read from Luau: printing it shows `Secret(name)`, and the only operations are `AddPrefix`/`AddSuffix` to build a URL or header around it. Bind each secret to the narrowest domain that works (`api.example.com`, or `*.example.com`; `*` defeats the point), and remember secrets resolve only in live servers and Team Test; a local playtest sees only the values set under **Local Secrets** (**File** > **Experience Settings** > **Security**), and a client script never sees one.
@@ -79,7 +79,7 @@ local function allowRate(player: Player, action: string, maxPerWindow: number, w
 end
 ```
 
-Clear `buckets[player]` in `PlayerRemoving`. Escalate repeat offenders (log → soft-fail → kick) instead of kicking on the first violation: mobile lag spikes cause honest bursts.
+Clear `buckets[player]` in `PlayerRemoving`. Escalate repeat offenders (log, then soft-fail, then kick) instead of kicking on the first violation: mobile lag spikes cause honest bursts.
 
 3. **Value sanity.** Numbers from a client can be `NaN` or infinite. **`NaN` is uniquely dangerous: its `typeof` is `"number"` and it fails every comparison**, so `value > 0 and value < MAX` silently passes it straight through into your state, a CFrame, or a save. Reject with `math.isfinite` before any range check ([edge-cases.md](edge-cases.md#numbers)).
 4. **Shape, not just type.** A table can impersonate an object. `typeof(instance) == "Instance"` is the real check, and for anything reachable by path, confirm ancestry with `:IsDescendantOf()` rather than trusting a name or a shape. A complex payload can mimic what would otherwise look like an ordinary object reference.
@@ -90,10 +90,10 @@ Clear `buckets[player]` in `PlayerRemoving`. Escalate repeat offenders (log → 
 
 Character physics is client-owned; validate *outcomes*, not inputs:
 
-- **Teleport/speed:** on a slow loop (1–2 Hz, staggered), compare position delta vs `WalkSpeed * elapsed * tolerance` (tolerance ≥ 1.5: physics, lag, and legitimate mechanics overshoot). On violation: rubber-band back, log; kick only on sustained patterns.
+- **Teleport/speed:** on a slow loop (1 to 2 Hz, staggered), compare position delta vs `WalkSpeed * elapsed * tolerance` (tolerance ≥ 1.5: physics, lag, and legitimate mechanics overshoot). On violation: rubber-band back, log; kick only on sustained patterns.
 - **Raycast origin & muzzle verification:** for combat/hitscan remotes, verify that the shot's starting origin is within a tight proximity window of the player's server-recorded character position (`(origin - characterRoot.Position).Magnitude <= MAX_MUZZLE_DISCREPANCY`). Never cast rays directly from an unvalidated client-supplied origin.
 - Account for legitimate causes before punishing: server teleports, vehicle exits, knockback, streaming pauses. Maintain an "expected displacement" allowlist window after such events.
-- **Hit/interaction range:** re-verify distance server-side at execution time, with a bounded lag allowance (~10–15 studs beyond nominal range, and a temporal rewind cap of ~300–500 ms).
+- **Hit/interaction range:** re-verify distance server-side at execution time, with a bounded lag allowance (~10 to 15 studs beyond nominal range, and a temporal rewind cap of ~300 to 500 ms).
 - Don't build honeypots that punish automatically (invisible parts that kick on touch) without long observation first: false positives destroy trust.
 
 ## Server Authority (engine-level)
@@ -118,7 +118,7 @@ Where design cannot remove an exploit, detect it server-side from behavior, and 
 - **Action cadence**: human input varies; a macro fires on a metronome. Perfect regularity is itself the signal.
 - **Honeypots**: a decoy remote no legitimate client ever fires. High confidence, but only worth having where a false trigger is impossible by construction.
 
-**The ladder, in order:** silent logging → quiet mitigation (the exploit simply does nothing) → temporary restriction → visible enforcement. Prefer actions you can roll back; a temporary suspension or a reverted grant survives being wrong, a permanent ban does not.
+**The ladder, in order:** silent logging, quiet mitigation (the exploit simply does nothing), temporary restriction, visible enforcement. Prefer actions you can roll back; a temporary suspension or a reverted grant survives being wrong, a permanent ban does not.
 
 **One heuristic is never enough.** Accumulate suspicion across several independent signals before escalating, and assume false positives exist: lag, a slow device, and an unusual-but-legitimate playstyle all look strange in a log.
 
@@ -126,7 +126,7 @@ Where design cannot remove an exploit, detect it server-side from behavior, and 
 
 Free models and toolbox assets are a live backdoor vector: a malicious script hides in something that looks ordinary and activates on a condition (a particular player joining, a chat command). Roblox moderates for these, with no guarantee.
 
-- **Inspect every inserted asset's descendants for scripts before playtesting it**, obfuscated code especially ([studio-mcp.md](studio-mcp.md#irreversible-operations)).
+- **Inspect every inserted asset's descendants for scripts before playtesting it**, obfuscated code especially ([studio-mcp.md](studio-mcp.md)).
 - **Script capabilities are the structural answer.** With `Workspace.SandboxedInstanceMode` set to `Experimental`, a Model, Folder, or Script marked `Sandboxed` runs its scripts under a declared `Capabilities` set, and an action outside that set errors instead of executing. The capabilities that matter most to withhold are the ones backdoors need: **Network, DataStore, LoadUnownedAsset (asset-id `require` and `LoadAssetAsync`), CapabilityControl, and LoadString**.
 - Nested containers inherit the more restrictive set, and a sandboxed script cannot fire events into a container with broader capabilities: `BindableEvent`/`BindableFunction` is the intended way across that boundary.
 - It is **experimental**: offer it, state its status, and never make it the production default on this skill's initiative (invariant card item 8).
@@ -139,12 +139,13 @@ Any user-written text displayed to *any other player* (pet names, guild names, s
 
 - Filter **on the server** via `TextService:FilterStringAsync(text, fromUserId, context)`; the result object yields per-audience strings: `GetNonChatStringForBroadcastAsync()` for everyone, `GetNonChatStringForUserAsync(toUserId)` per recipient. Client-side filtering does not exist as a trust boundary.
 - Wrap the call in `pcall`; on failure **reject the text or fall back to a safe default**: never display the unfiltered original.
-- Store the raw original server-side and filter at display time (filters improve over time); cache the filtered result per session to avoid repeated calls for the same string.
-- Chat through `TextChatService` is filtered automatically: this section is about *custom* text surfaces you build yourself. Legacy chat has been removed, so `TextChatService` is the only chat; a custom chat system must also gate chat with `TextChatService:CanUserChatAsync` and direct (1:1) chat with `CanUsersDirectChatAsync` ([DevForum](https://devforum.roblox.com/t/-/3237100)).
-- **Code that reads chat content is on a deadline.** Under the updated TextChatService, `TextChatMessage.Text`, `.Translation`, and `.PrefixText` read as `""`, and `OnIncomingMessage` and `Player.Chatted` no longer give message content. Games are opted in automatically and then required to use it, on the dates in [api-currency.md](api-currency.md#engine). In a review, report a chat command, filter, or log built on message content as Advisory, and point it at `TextChatCommand`. All chat between players must go through a `TextChannel`; a non-chat player text surface such as a sign updates at most once a minute so it cannot carry a conversation.
+- Filter while the author is in the server, because `FilterStringAsync` throws when `fromUserId` is offline there: on submission, and again when the author rejoins for saved text (filters improve over time). Keep the raw original server-side only, and cache the filtered result per session.
+- Accept at most one submission per player every 60 seconds on a text surface other players see, enforced on the server. Roblox can limit the text of a game that lets players converse outside `TextChatService` ([temporary limits](https://create.roblox.com/docs/ui/temporary-limits)).
+- Chat through `TextChatService` is filtered automatically: this section is about *custom* text surfaces you build yourself. Legacy chat has been removed, so `TextChatService` is the only chat; a custom chat system must also gate chat with `TextChatService:CanUserChatAsync` and direct (1:1) chat with `CanUsersDirectChatAsync` ([DevForum](https://devforum.roblox.com/t/3237100)).
+- **Code that reads chat content is on a deadline.** Under the updated TextChatService, `TextChatMessage.Text`, `.Translation`, and `.PrefixText` read as `""`, and `OnIncomingMessage` and `Player.Chatted` no longer give message content. Games are opted in automatically and then required to use it, on the dates in [currency/ui-input-audio.md](currency/ui-input-audio.md). In a review, report a chat command, filter, or log built on message content as Advisory, and point it at `TextChatCommand`. All chat between players must go through a `TextChannel`.
 
 ## Logging & response
 
-- Log validation failures with context (player, action, args, rate) via structured logging ([performance.md](performance.md#measurement-never-optimize-blind)) or AnalyticsService custom events: you tune thresholds from data, not guesses.
-- Cross-game ban lists (dated in [api-currency.md](api-currency.md#engine)) let `BanAsync` add to a shared list through `BanListIds`; every player on a list linked to a game is banned there with no per-game override, so link only lists you trust.
+- Log validation failures with context (player, action, args, rate) via structured logging ([performance.md](performance-profiling.md#measurement-never-optimize-blind)) or AnalyticsService custom events: you tune thresholds from data, not guesses.
+- Cross-game ban lists (dated in [currency/cloud-data-publishing.md](currency/cloud-data-publishing.md)) let `BanAsync` add to a shared list through `BanListIds`; every player on a list linked to a game is banned there with no per-game override, so link only lists you trust.
 - `Players:BanAsync` for confirmed cheaters. Evasion-resistance knobs in the ban config: alt-account propagation is **on by default** (`ExcludeAltAccounts = true` to opt out); `ApplyDeviceBlock = true` additionally blocks the banned user's *device* from rejoining for 24 hours (`UnbanAsync` lifts the block); `ApplyToUniverse` controls universe-wide scope. Reserve automated bans for high-confidence signals only.

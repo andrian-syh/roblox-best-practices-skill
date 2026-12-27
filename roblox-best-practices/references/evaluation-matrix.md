@@ -1,6 +1,6 @@
-# System Health & Architecture Evaluation Matrix
+# System Health & Architecture Evaluation matrix
 
-An objective 1–5 scoring rubric for developers, tech leads, and AI to audit game systems and evaluate architectural maturity in an active Roblox Studio project.
+An objective 1 to 5 scoring rubric for developers, tech leads, and AI to audit game systems and evaluate architectural maturity in an active Roblox Studio project.
 
 ## Contents
 
@@ -8,18 +8,12 @@ An objective 1–5 scoring rubric for developers, tech leads, and AI to audit ga
 - [Scoping the audit](#scoping-the-audit)
 - [Gathering evidence](#gathering-evidence)
 - [Scorecard dimensions](#scorecard-dimensions)
-  - [1. Security & Server Authority](#1-security--server-authority)
-  - [2. Memory & Lifecycle Management](#2-memory--lifecycle-management)
-  - [3. CPU & Performance Budget](#3-cpu--performance-budget)
-  - [4. Network & Replication Efficiency](#4-network--replication-efficiency)
-  - [5. Data Safety & Persistence](#5-data-safety--persistence)
-  - [6. Code Structure & Maintainability](#6-code-structure--maintainability)
 - [Turning scores into a verdict](#turning-scores-into-a-verdict)
 - [Audit report template](#audit-report-template)
 
 ## How to use this matrix
 
-**Scope: run this only when the user asks for an audit.** It is a maturity rubric, not a review rubric, and the two grade differently. A finding in review has to clear the confidence gate and carry a concrete failure scenario; a score here is a comparison against a ceiling most shipped experiences never reach. Scoring 3 is a **pass**: the invariants hold. A 3 is not a defect list, and the gap between 3 and 5 is never reported as findings: demanding Parallel Luau, adaptive quality, or zero-allocation hot loops from a small finished project is exactly the enterprise ceremony [false-positives.md](false-positives.md#code-economy-and-device-scalability-authoring-goals-not-review-standards) forbids. Anything you would report as Blocker or Correctness stands on its own evidence, not on a low score.
+**Scope: run this only when the user asks for an audit.** It is a maturity rubric, not a review rubric, and the two grade differently. A finding in review has to clear the confidence gate and carry a concrete failure scenario; a score here is a comparison against a ceiling most shipped experiences never reach. Scoring 3 is a **pass**: the invariants hold. A 3 is not a defect list, and the gap between 3 and 5 is never reported as findings: demanding Parallel Luau, adaptive quality, or zero-allocation hot loops from a small finished project is exactly the enterprise ceremony [false-positives.md](false-positives-regression.md#code-economy-and-device-scalability-authoring-goals-not-review-standards) forbids. Anything you would report as Blocker or Correctness stands on its own evidence, not on a low score.
 
 Evaluate systems against concrete, falsifiable technical indicators rather than subjective aesthetics. Each dimension is scored from 1 (Critical Hazard) to 5 (Studio Elite).
 
@@ -41,7 +35,7 @@ Evaluate systems against concrete, falsifiable technical indicators rather than 
 
 **Every score names the check behind it.** A rubric read against a hunch produces a number with the authority of a measurement and the accuracy of a guess, which is worse than no audit. Work cheapest-first: static reads answer four of the six dimensions, and only two genuinely need a session.
 
-**Static pass (no playtest needed).** In a Studio-native or MCP setup use script search and grep rather than reading whole files ([studio-mcp.md](studio-mcp.md#token-discipline)); on a filesystem project, grep the tree.
+**Static pass (no playtest needed).** In a Studio-native or MCP setup use script search and grep rather than reading whole files ([studio-mcp.md](studio-mcp.md)); on a filesystem project, grep the tree.
 
 | Dimension | What to look for | Where |
 |---|---|---|
@@ -50,13 +44,13 @@ Evaluate systems against concrete, falsifiable technical indicators rather than 
 | **5. Data safety** | `SetAsync` versus `UpdateAsync`; `pcall` and backoff around every store call; `BindToClose`; what happens when a load fails after its retries | The data module and every store call site |
 | **6. Structure** | Section layout; deprecated APIs (`wait`, `spawn`, Body movers) and discouraged `tick`; one writer per piece of state; magic numbers; module contracts | Sampled representative scripts, not all of them |
 
-**Session pass (dimensions 3 and 4 need a running place).** These cannot be read off source, and guessing them is how an audit loses credibility. The full tooling is in [performance.md](performance.md#measurement-never-optimize-blind); the minimum that supports a score:
+**Session pass (dimensions 3 and 4 need a running place).** These cannot be read off source, and guessing them is how an audit loses credibility. The full tooling is in [performance.md](performance-profiling.md#measurement-never-optimize-blind); the minimum that supports a score:
 
 - **A playtest at realistic load**, not an empty place with one tester. Entity counts and player counts are what make the difference visible.
 - **Frame time against 16.67 ms**, from the MicroProfiler (`Ctrl+F6` in Studio), plus which tags dominate the frames that miss.
 - **Script Profiler for 10 seconds under load**, read from the top of the Self Time list.
 - **Scene Analysis** for Unparented Instances, Script Memory, and Animation Memory: the leak evidence dimension 2 needs when the static pass looks clean but memory climbs.
-- **The 20x respawn audit** ([verification.md](verification.md#performance--memory-verification-proof-of-performance)) when lifecycle is the concern.
+- **The 20x respawn audit** ([verification.md](verification.md)) when lifecycle is the concern.
 - **Data Ping against Network Ping** and the MicroProfiler network view for dimension 4.
 - **Where a live game exists, the Performance Dashboard** outranks everything above: real crash rates and real memory from real devices.
 
@@ -74,7 +68,7 @@ Evaluate systems against concrete, falsifiable technical indicators rather than 
 | **2** | Basic type checking present but lacks rate-limiting; client-reported positions trusted without distance bounds; cooldowns enforced only on the client. |
 | **3** | All remote arguments validated with `typeof()`; basic rate-limiting in place; server computes damage and awards from server-side configurations. |
 | **4** | Server-authoritative state machine (`Idle`, `Attacking`, `Stunned`, `Recovery`); cooldowns tracked server-side with `os.clock()`; raycast origins validated against server character proximity (`(origin - rootPart.Position).Magnitude <= MAX_MUZZLE_DISCREPANCY`). |
-| **5** | Bounded lag compensation (temporal rewind capped at 300–500 ms); token-bucket rate limiter with structured escalation; zero trust in client physics beyond display. Reference: [security.md](security.md) & [cases/combat.md](cases/combat.md). |
+| **5** | Bounded lag compensation (temporal rewind capped at 300 to 500 ms); token-bucket rate limiter with structured escalation; zero trust in client physics beyond display. Reference: [security.md](security.md) & [cases/combat.md](cases/combat.md). |
 
 ---
 
@@ -96,8 +90,8 @@ Evaluate systems against concrete, falsifiable technical indicators rather than 
 |---|---|
 | **1** | Polling loops (`while task.wait() do`) used for state detection; table/closure allocations inside `RunService.Heartbeat` or `RenderStepped`; frame time regularly exceeds 16.67 ms. |
 | **2** | Heavy per-frame spatial queries without caching; string concatenation (`..`) inside loops; `FindFirstChild` or property indexing repeated across hot paths. |
-| **3** | Event-driven architecture replaces polling; references hoisted to VARIABLES; AI targeting and proximity scans throttled to 5–10 Hz with staggered execution. |
-| **4** | Zero per-frame GC allocations in hot loops; reuse of `RaycastParams`/`OverlapParams`; usage of `table.create` and `table.clear` for reusable buffers; `--!native` and `--!optimize 2` only on compute-heavy modules a profile pointed at. |
+| **3** | Event-driven architecture replaces polling; references hoisted to VARIABLES; AI targeting and proximity scans throttled to 5 to 10 Hz with staggered execution. |
+| **4** | Zero per-frame GC allocations in hot loops; reuse of `RaycastParams`/`OverlapParams`; usage of `table.create` and `table.clear` for reusable buffers; `--!native` only on compute-heavy modules a profile pointed at. |
 | **5** | Compute-heavy algorithms offloaded to Parallel Luau via `Actor` model with structured ReadParallel/Serial phases; SIMD-optimized `vector` library usage; gameplay frame time well within low-end device ceilings. Reference: [performance.md](performance.md) & [device-performance.md](device-performance.md). |
 
 ---
@@ -126,7 +120,7 @@ Evaluate systems against concrete, falsifiable technical indicators rather than 
 
 ---
 
-### 6. Code Structure & Maintainability
+### 6. Code structure and maintainability
 
 | Score | Technical Criteria |
 |---|---|
@@ -134,7 +128,7 @@ Evaluate systems against concrete, falsifiable technical indicators rather than 
 | **2** | Inconsistent file layout; scattered inline requires; logic tightly coupled to Workspace hierarchy instead of modular services. |
 | **3** | Standard three-section layout (`VARIABLES`, `FUNCTIONS`, `INITIALIZATION`); modern `task.*` APIs; clear separation of Service, Module, and Configuration constants. |
 | **4** | Single authoritative writer per piece of state; contract-level Documentation Comments (free of volatile numbers and implementation details); shared type definitions. |
-| **5** | Decoupled pure logic modules suitable for automated unit testing (TestEZ / Jest-Lua); modular architecture adapting seamlessly across toolchains. Reference: [section-layout.md](section-layout.md) & [verification.md](verification.md). |
+| **5** | Decoupled pure logic modules suitable for automated unit testing (TestEZ / Jest-Lua); modular architecture working cleanly across toolchains. Reference: [section-layout.md](section-layout.md) & [verification.md](verification.md). |
 
 ---
 

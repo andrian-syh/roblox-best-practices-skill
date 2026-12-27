@@ -2,7 +2,7 @@
 
 Blueprints for anything involving Robux. Money bugs are the most expensive kind: a lost grant costs a refund and a review, a double grant costs the economy.
 
-**Preflight:** identify the case → check ceilings ([limits-budgets.md](../limits-budgets.md)) → fix the server/client split → check for a data library overlay ([community-libraries.md](../community-libraries.md)) → decide how you will verify it ([verification.md](../verification.md)).
+**Preflight:** identify the case, check ceilings ([limits-budgets.md](../limits-budgets.md)), fix the server/client split, check for a data library overlay ([community-libraries.md](../community-libraries.md)), and decide how you will verify it ([verification.md](../verification.md)).
 
 ## Developer Product purchase (ProcessReceipt)
 
@@ -13,12 +13,13 @@ Blueprints for anything involving Robux. Money bugs are the most expensive kind:
 1. Register **exactly one** `ProcessReceipt` callback game-wide, in one server script.
 2. On receipt: look up the `PurchaseId` in the player's durably stored history. Already present means already granted, so return `PurchaseGranted` immediately.
 3. Otherwise apply the grant, record the `PurchaseId` in the same data profile, and **persist it**.
-4. Only after the write is durable, return `PurchaseGranted`.
-5. Return `NotProcessedYet` when the player left, their data is not loaded, or the grant or save failed. Roblox retries; that is the mechanism, not an error.
-6. Wrap the whole handler body in `pcall` so a thrown error cannot silently drop the receipt.
+4. Without session locking, do steps 2 and 3 inside one `UpdateAsync` callback: check the stored history, and add to the stored balance instead of writing the copy from the join. A grant that another server saved then counts too.
+5. Only after the write is durable, return `PurchaseGranted`.
+6. Return `NotProcessedYet` when the player left, their data is not loaded, or the grant or save failed. Roblox retries; that is the mechanism, not an error.
+7. Wrap the whole handler body in `pcall` so a thrown error cannot silently drop the receipt.
 **Never:** return `PurchaseGranted` before the grant is saved · grant from the client · assume the player is online during a retry.
 **Failure modes:** a server crash between granting and saving. Ordering the grant, the save, and the acknowledgement in that exact sequence is what makes the retry safe.
-**Where the history lives:** inside the player's own profile, as a capped list of handled `PurchaseId`s saved in the same write as the grant. One object, one write, one consistent state: a separate "purchases" store can succeed while the grant fails. **Session locking is what removes the cross-server race**: it guarantees no other server read or wrote the profile between this server's load and save ([patterns/data.md](../patterns/data.md#data-persistence)).
+**Where the history lives:** inside the player's own profile, as a capped list of handled `PurchaseId`s saved in the same write as the grant. One object, one write, one consistent state: a separate "purchases" store can succeed while the grant fails, or fail after it, and then the retry pays twice. When the store holds a plain number, save a table with the balance and the history instead, accept the old number on load, and change every other script that writes that key. **Session locking is what removes the cross-server race**: it guarantees no other server read or wrote the profile between this server's load and save ([patterns/data.md](../patterns/data.md#data-persistence)).
 **Reading back after a failure:** if a save fails and the handler needs to know whether the grant actually landed before returning `NotProcessedYet`, take that read with `DataStoreGetOptions.UseCache = false`. The default four-second cache will otherwise answer from exactly the state you are trying to check.
 **Verify:** grant a product, then force a shutdown before the autosave; rejoin and confirm exactly one grant exists.
 **Deeper:** [monetization-policy.md](../monetization-policy.md#processreceipt-developer-products-correctness-rules)

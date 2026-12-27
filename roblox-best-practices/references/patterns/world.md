@@ -2,12 +2,6 @@
 
 Attaching behavior to the world, reading player input, and the shapes to reject on sight. When a community library owns this concern, its idioms replace these patterns ([community-libraries.md](../community-libraries.md)).
 
-## Contents
-
-- [Behavior Binding (works with any framework)](#behavior-binding-works-with-any-framework)
-- [Input (client)](#input-client)
-- [Anti-Patterns (reject on sight)](#anti-patterns-reject-on-sight)
-
 ## Behavior Binding (works with any framework)
 
 `CollectionService` tags decouple behavior from hierarchy: the same script works no matter where instances live:
@@ -30,7 +24,7 @@ CollectionService:GetInstanceAddedSignal("Lava"):Connect(bindLava)
 - Pair with `GetInstanceRemovedSignal` to clean up per-instance state (mandatory with StreamingEnabled: instances come and go).
 - Per-instance tuning via **Attributes** (`part:GetAttribute("Damage")`), not name-parsing or config child-values.
 - **Attribute limits:** attributes support a fixed set of value types (booleans, numbers, strings, and Roblox data types like `Vector3`/`Color3`/`UDim2`): **no tables**. For structured per-instance data, keep a module-side registry keyed by the instance (with a removal path per the cleanup rules); don't make JSON-encoded attribute blobs a habit. Full ceilings, including the Server Authority replication window: [limits-budgets.md](../limits-budgets.md#attributes).
-- **Instance references via `InstanceHandle` [Beta]** ([api-currency.md](../api-currency.md#engine)). An attribute can point at another Instance, replacing the `ObjectValue` workaround:
+- **Instance references via `InstanceHandle` [GA]** ([currency/luau-runtime-task.md](../currency/luau-runtime-task.md)). An attribute can point at another Instance, replacing the `ObjectValue` workaround:
 
 ```lua
 part:SetAttribute("Target", workspace.TargetPart)
@@ -46,8 +40,10 @@ local targetInstance = targetHandle:Get()
 
 ## Input (client)
 
-- New projects: use the **Input Action System** (`InputAction`/`InputBinding`) rather than raw `UserInputService`. It is **[GA]** ([api-currency.md](../api-currency.md#engine)) and mandatory under Server Authority; it handles rebinding and cross-device out of the box. Fall back to `ContextActionService` where a legacy environment predates it.
+- New projects: use the **Input Action System** (`InputAction`/`InputBinding`) rather than raw `UserInputService`. It is **[GA]** ([currency/ui-input-audio.md](../currency/ui-input-audio.md)) and mandatory under Server Authority; it handles rebinding and cross-device out of the box. Fall back to `ContextActionService` where a legacy environment predates it.
 - Legacy projects: `ContextActionService` over raw `UserInputService.InputBegan` for gameplay actions, since it stacks and unbinds cleanly with UI and tools.
+- **A button on screen is one way in, not the only one.** Bind the same action to touch, a key, and a gamepad button, and say which ones you chose. Leave one out only when the user limits the devices.
+- **An on/off action must end in the right state.** A rate limit that drops the "off" message leaves the player sprinting. Apply the latest state after the limit instead of dropping it, set it again on respawn, and restore the value the character had, not a fixed number.
 - Never read input on the server; the client sends validated *intents*.
 
 ## Anti-Patterns (reject on sight)
@@ -59,12 +55,12 @@ local targetInstance = targetHandle:Get()
 | Logic in `Touched` without debounce | Debounce table keyed by character + cooldown |
 | `FindFirstChild` chains every frame | Resolve once in VARIABLES / on bind |
 | Client-computed damage/currency sent to server | Server computes; client sends intent only |
-| `RemoteFunction` server→client | RemoteEvent pair |
+| `RemoteFunction` from server to client | RemoteEvent pair |
 | Giant God-script | One module per responsibility; bootstrap script calls Init |
 | `Instance.new("Part", parent)` (parent arg): **discouraged, not deprecated**: Advisory in review, never a violation | Create, set properties, parent last |
 | Storing player data only in leaderstats | Session cache table; leaderstats is display-only |
 | `getfenv`/`setfenv`/`loadstring` | Never: kills Luau optimization and is a security hole |
-| `pcall` whose failure branch is silently ignored | Log the error with context or recover; a genuinely ignorable failure says why it is safe to skip in the function's Documentation Comment ([luau-language.md](../luau-language.md#error-handling)) |
+| `pcall` whose failure branch is silently ignored | Log the error with context or recover; a genuinely ignorable failure says why it is safe to skip in the function's Documentation Comment ([luau-language.md](../luau-runtime.md#error-handling)) |
 | Per-character state (connections, buffs) never cleared on respawn | Key by character, clear in `CharacterRemoving`/`Destroying` (see Character Lifecycle) |
 
 ### Where the official tutorials differ, and why

@@ -1,18 +1,8 @@
-# Production Release Readiness & Live-Ops Checklist
+# Production release readiness and live-ops checklist
 
 A pre-publish and live-operations gate for shipping a Roblox experience safely. Read this when preparing a place for public release, setting up Open Cloud deployments, or reviewing production readiness across data, monetization, compliance, and telemetry.
 
-> **No dates live here.** All dated API availability and engine version baselines live in [api-currency.md](api-currency.md).
-
-## Contents
-
-- [1. Server Shutdown & Restart Lifecycle (`BindToClose`)](#1-server-shutdown--restart-lifecycle-bindtoclose)
-- [2. PolicyService, Chat & Privacy Compliance](#2-policyservice-chat--privacy-compliance)
-- [3. Monetization & Economy Integrity](#3-monetization--economy-integrity)
-- [4. Open Cloud CI/CD & Secrets Hygiene](#4-open-cloud-cicd--secrets-hygiene)
-- [5. Live-Ops Telemetry & Device Baselines](#5-live-ops-telemetry--device-baselines)
-
----
+> **No dates live here.** All dated API availability and engine version baselines live in [currency/engine-physics-world.md](currency/engine-physics-world.md).
 
 ## 1. Server Shutdown & Restart Lifecycle (`BindToClose`)
 
@@ -48,7 +38,7 @@ Platform compliance failures can get an experience moderated or broken in restri
 ## 4. Open Cloud CI/CD & Secrets Hygiene
 
 - **Never commit API keys or webhooks in Luau source.** Store third-party tokens and webhook credentials in Creator Hub Secrets and read them at runtime with `HttpService:GetSecret(name)` ([GA]). Because `GetSecret` is unavailable in local Studio playtests unless configured in local secrets, wrap secret retrieval in `pcall` and provide a safe no-op or mock path when `RunService:IsStudio()` is true ([security.md](security.md#threat-model-assume-all-of-these-exist)).
-- **Open Cloud Place Publishing (`VersionType`).** In automated CI/CD pipelines (`universes/{universeId}/places/{placeId}/versions`), use `versionType=Saved` for staging builds and `versionType=Published` only when releasing to live servers, gated after automated checks pass: selene, StyLua, `npx roblox-optimum --check` where installed, and Studio CLI / `TestService` suites.
+- **Open Cloud place publishing.** In automated CI/CD pipelines, `PATCH /assets/v1/assets/{placeId}` publishes only with `published: true`; without it the call saves a version. The older `places/{placeId}/versions` endpoint takes `versionType=Saved` or `Published`. Publish to live servers only gated after automated checks pass: selene, StyLua, `npx roblox-optimum --check` where installed, and Studio CLI / `TestService` suites.
 
 ---
 
@@ -60,8 +50,8 @@ Before and immediately after publishing, verify these Creator Hub telemetry thre
 
 | Metric | Production Gate | Action When Breached |
 |---|---|---|
-| **Client Crash Rate** | Investigate a rise above 2 to 3%, above all one that starts with a release | Check memory growth on 2–4 GB Android tier (`SceneAnalysisService`, untracked connections, uncompressed textures > 512×512). |
+| **Client Crash Rate** | Investigate a rise above 2 to 3%, above all one that starts with a release | Check memory growth on 2 to 4 GB Android tier (`SceneAnalysisService`, untracked connections, uncompressed textures > 512×512). |
 | **Server Memory** | **< 50%** of `6.25 GiB + (100 MiB × peak connected players)` | Server memory is not returned when players leave; audit `PlayerRemoving` cleanup for leaked player tables and instances. |
 | **Server Heartbeat** | **60 Steps/Sec** steady | Profile server scripts with `debug.profilebegin` / Script Profiler (`Self Time > 5%`) and offload heavy raycasts or pathfinding. |
-| **Client Frame Time** | **≤ 16.67 ms** (60 FPS) / GPU Wait **≤ 2.5 ms** | Keep baseline scenes under **1,000 draw calls** and **1,000,000 triangles**; enable `StreamingEnabled` and `Model.LevelOfDetail = SLIM` where appropriate. |
+| **Client Frame Time** | **≤ 16.67 ms** (60 FPS) / GPU Wait **≤ 2.5 ms** | As a working target, not a Roblox-published figure, keep baseline scenes under **1,000 draw calls** and **1,000,000 triangles**; enable `StreamingEnabled` and `Model.LevelOfDetail = SLIM` where appropriate. |
 | **Structured Error Logs** | Zero unhandled server stack traces in `LogService` | Monitor Creator Hub Error Report after every release; wrap external yields (`DataStore`, `HttpService`, `TeleportService`, `MarketplaceService`, `PolicyService`) in `pcall`. |

@@ -55,7 +55,7 @@ Characters respawn; players persist. Confusing the two lifetimes is a standing s
 | Streamed out on the client | The instance never existed there, or vanished mid-session | Tag signals with a removal path; `WaitForChild` with a timeout for workspace descendants ([patterns/network.md](patterns/network.md#streaming-streamingenabled)) |
 | Not yet replicated | Client code runs before the server's instance arrives | Wait on the container, or drive from a replicated attribute instead |
 | Parent set to nil rather than destroyed | The instance is invisible but alive, and its connections still fire | `Destroy()` what you mean to discard |
-| `Destroying` fires after the fact | Reading the instance inside the handler yields nothing useful | Capture what you need **before** it dies ([luau-language.md](luau-language.md#deferred-engine-events)) |
+| `Destroying` fires after the fact | Reading the instance inside the handler yields nothing useful | Capture what you need **before** it dies ([luau-language.md](luau-runtime.md#deferred-engine-events)) |
 
 ## Pooled and reused objects
 
@@ -100,12 +100,12 @@ Reuse trades allocation cost for state that outlives one use. Every entry here i
 | State | What breaks | Guard |
 |---|---|---|
 | Two events in the same frame | Both pass an affordability or availability check before either commits | Apply the check and the commit in one non-yielding step |
-| Deferred signal ordering | Side effects are not visible on the line after the change that caused them | Never assume synchronous handlers ([luau-language.md](luau-language.md#deferred-engine-events)) |
+| Deferred signal ordering | Side effects are not visible on the line after the change that caused them | Never assume synchronous handlers ([luau-language.md](luau-runtime.md#deferred-engine-events)) |
 | Connection made after the fire | The handler misses the event entirely | Connect before causing the event |
 | Re-entrant fire chains | Depth-limited, then dropped silently | Restructure as a queue |
 | A yield splits check from use | Everything validated before the yield may now be false | Non-Negotiable #7 |
 | Pending `task.delay` after teardown | Fires against a destroyed owner | Keep the handle and `task.cancel` it |
-| Teardown by `Destroy()` while handlers are queued | The queued handlers still run, against state the teardown has already dismantled; only `Disconnect()` drops them | `Disconnect()` first where it matters ([luau-language.md](luau-language.md#deferred-engine-events)) |
+| Teardown by `Destroy()` while handlers are queued | The queued handlers still run, against state the teardown has already dismantled; only `Disconnect()` drops them | `Disconnect()` first where it matters ([luau-language.md](luau-runtime.md#deferred-engine-events)) |
 | `BindableFunction:Invoke` with no `OnInvoke` set | The invoking thread never resumes: no error, no timeout | Set the callback before anything can invoke, or use a `BindableEvent` and stop needing the reply |
 | `BindableEvent:Fire` and its listeners | Each listener runs on a thread of its own: `Fire` returns before they finish even if one yields, and a listener that errors reaches neither the firer nor the other listeners | Never treat the line after `Fire` as "the listeners have run" |
 | Shutdown mid-flow | Partial work persists, or nothing does | Make the persist step the last step |
@@ -120,7 +120,7 @@ Reuse trades allocation cost for state that outlives one use. Every entry here i
 | Flooding | The handler starves the server | One shared rate limiter ([cases/client-infra.md](cases/client-infra.md#rate-limiting-and-the-anti-cheat-layer)) |
 | A table sent through a remote arrives changed | Functions become `nil`, metatables are stripped so an OOP object arrives as plain data, non-string keys become strings, a `nil` inside truncates it, and instances the receiver cannot see arrive `nil` | Send ids and plain data; rebuild behavior from a shared catalog on the far side ([patterns/network.md](patterns/network.md#what-survives-a-remote-call)) |
 | Table identity used as a token across a remote | Every table is **copied**, so the two sides never share identity and an equality check always fails | Pass an explicit id |
-| A prompt, `ClickDetector`, or `DragDetector` "proves" the player was there | All of them fire from any distance regardless of `Enabled`, and a `DragDetector` with `RunLocally = true` replicates nothing | Re-verify distance and state server-side at execution time ([security.md](security.md#threat-model-assume-all-of-these-exist)) |
+| A prompt, `ClickDetector`, or `DragDetector` "proves" the player was there | An exploiter can fire them from any distance, mostly regardless of `Enabled` (only a prompt's `Triggered` has a server distance check), and a `DragDetector` with `RunLocally = true` replicates nothing | Re-verify distance and state server-side at execution time ([security.md](security.md#threat-model-assume-all-of-these-exist)) |
 | Client-reported position or time | Trivially forged | Treat as a hint; validate outcomes server-side |
 | Teleport data | Travels through the client and is tamperable | Re-validate on arrival, or pass a server-generated token |
 
@@ -157,7 +157,7 @@ Most rows here are failures the call itself reports as success, which is what ma
 | Code edits `StarterGui` at runtime | That is the template, not the live UI; nothing visible changes | Script the player's `PlayerGui` copy |
 | Position set on a child of a layout | `UIListLayout`/`UIGridLayout` own `Position` and `Size`; the assignment is silently discarded | Change `LayoutOrder`, padding, or the layout's properties ([ui-crossplatform.md](ui-crossplatform.md#position-size-and-who-wins)) |
 | A `SurfaceGui`/`BillboardGui` button that never responds | Buttons take input only when the GUI is under `PlayerGui` **and** the part has `CanQuery = true` | Check both before debugging the handler |
-| Rotated or rounded container expected to clip | `ClipsDescendants` ignores rotation without `StarterGui.ClipsDescendantsSupportsRotation`, and never clips to rounded corners | Use a `CanvasGroup` |
+| Rotated or rounded container expected to clip | `ClipsDescendants` clips rotated descendants, but a container that is itself rotated or has rounded corners does not clip to its shape | Use a `CanvasGroup` |
 | Localized text loses its formatting | Localization strips rich text tags | Reapply formatting to translated strings |
 | Text filtered as the player types | Filtering per keystroke burns the budget and is explicitly warned against | Filter on the server after submission ([ui-crossplatform.md](ui-crossplatform.md#text-input-and-filtering)) |
 

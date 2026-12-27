@@ -2,7 +2,7 @@
 
 What decides whether players find a Roblox experience, and what has to be true before it goes public. None of it is Luau. The engine side of the same topics (odds disclosure, ad gating, the link ban, analytics events) is in [monetization-policy.md](monetization-policy.md) and [growth-apis.md](growth-apis.md); running the game after launch is in [live-ops.md](live-ops.md).
 
-> **Platform policy moves faster than the engine.** Every number here links to its source. When web access is available, re-read that page before quoting a number to the user. The dated state of each fact is in [api-currency.md](api-currency.md#publishing-platform-state).
+> **Platform policy moves faster than the engine.** Every number here links to its source. When web access is available, re-read that page before quoting a number to the user. The dated state of each fact is in [currency/cloud-data-publishing.md](currency/cloud-data-publishing.md).
 
 ## Contents
 
@@ -60,7 +60,7 @@ From [publish games and places](https://create.roblox.com/docs/production/publis
 
 - **Title:** no repeated words, at most one or two emoji. Keep it once players know it; a rename means players searching the old name stop finding it.
 - **Description:** the first sentence says what the experience is and what the player does. Include the relevant keywords once. Repeated or irrelevant keywords can demote the experience.
-- **Genre and subgenre:** set them to the gameplay a player will meet. They can change about once every three months, and Roblox may reclassify.
+- **Genre and subgenre:** set them to the gameplay a player will meet. The docs allow a change once every 30 days, while creators still report a three-month lock, so choose with care. Roblox may reclassify.
 - **Exposure is reduced, not removed,** for metadata that implies a money reward ("Robux!", "free"), metadata that does not match the content, and experiences that closely copy an existing one. A banner in the Creator Dashboard, updated daily, shows reduced exposure. Quality is reassessed on every update, so the penalty is recoverable.
 - **Localize the listing** for each target market. Search is semantic in every supported language, and Automatic Translation covers in-experience text ([automatic translation](https://create.roblox.com/docs/production/localization/automatic-translations)).
 
@@ -81,9 +81,9 @@ From [publish games and places](https://create.roblox.com/docs/production/publis
 
 ## Audience gates: maturity and age tiers
 
-- **Complete the Maturity & Compliance Questionnaire before going public.** Without it, Roblox restricts the experience for every player ([content maturity](https://create.roblox.com/docs/production/promotion/content-maturity)). A game with no age-restricted content answers one confirmation question instead, is labeled Content May Vary, and reaches 16+ in most regions; reaching under-16 tiers still needs the full questionnaire.
-- **Publish states are Playtest and Public.** Playtest is for editors and invited playtesters; up to 10 early testers (friends, or Group members for a group game, age-checked and 9 or older) join from Studio > Collaborate > Manage collaborators > Early testers, or Creator Hub > Configure > Permissions. Test there before going Public.
-- **Kids and Select in Australia need an accepted IARC rating** (date in [api-currency.md](api-currency.md#publishing-platform-state)); Roblox pre-fills it, the creator reviews and accepts, or the game may leave the Kids and Select catalog there.
+- **Complete the Content Ratings Questionnaire (formerly Maturity & Compliance) before going public.** Without it, Roblox restricts the experience for every player ([content ratings](https://create.roblox.com/docs/production/promotion/content-ratings)). A game with no age-restricted content answers one confirmation question instead, is labeled Content May Vary, and reaches 16+ in most regions; reaching under-16 tiers still needs the full questionnaire.
+- **Publish states are Playtest and Public.** Playtest is for editors and invited playtesters; an age-checked creator aged 9 or older can invite up to 10 early testers of a similar age (friends, or Group members for a group game; a Trusted Friend may be outside that age range) from Studio > Collaborate > Manage collaborators > Early testers, or Creator Hub > Configure > Permissions. Test there before going Public.
+- **Kids and Select in Australia need an accepted IARC rating** (date in [currency/cloud-data-publishing.md](currency/cloud-data-publishing.md)); Roblox pre-fills it, the creator reviews and accepts, or the game may leave the Kids and Select catalog there.
 - The label sets the ceiling on reach:
 
 | Label | Reachable tiers |
@@ -94,8 +94,8 @@ From [publish games and places](https://create.roblox.com/docs/production/publis
 | Restricted | ID-verified 18+ only |
 
 - **A new experience first reaches only age-checked players aged 16 and over.** Reaching 16+ needs an age-checked creator account in good standing that is at least 2 days old.
-- **Reaching players under 16** needs, on top: identity verification, 2-Step Verification, a Minimal, Mild, or Moderate rating, two consecutive months of Roblox Plus or Premium or a refundable publishing fee, and passing an evaluation. The evaluation releases to 16+, checks bots against real players hourly, runs a safety review, and then needs 100 unique plays by highly engaged age-checked players within 60 days, tracked in Creator Hub > Publish Settings > Manage Audience. A one-time, refundable expedited review fee of 50,000 Robux skips the wait ([Kids and Select](https://create.roblox.com/docs/production/publishing/kids-and-select); dated in [api-currency.md](api-currency.md#publishing-platform-state)).
-- For a genre with a young audience, plan the evaluation as part of the launch, not after it. The first weeks of players are 16+, so the Ads Manager Engagement objective and marketing aimed at older players are the official ways to reach the threshold.
+- **Reaching players under 16** needs, on top: identity verification, 2-Step Verification, a Minimal, Mild, or Moderate rating, two consecutive months of Roblox Plus or Premium or a refundable publishing fee, and passing an evaluation. The evaluation releases to 16+, checks bots against real players hourly, runs a safety review, and then needs 100 unique plays by highly engaged age-checked players within 60 days, tracked in Creator Hub > Publish Settings > Manage Audience. A one-time, refundable expedited review fee of 50,000 Robux skips the wait ([Kids and Select](https://create.roblox.com/docs/production/publishing/kids-and-select); dated in [currency/cloud-data-publishing.md](currency/cloud-data-publishing.md)).
+- For a genre with a young audience, plan the evaluation as part of the launch, not after it. The first weeks of players are 16+, so the Ads Manager goal Roblox Kids and Select and marketing aimed at older players are the official ways to reach the threshold.
 - Free-form user creation is for 16+ only; social hangouts are 16+, or 18+ ID-verified when they have private spaces.
 - **One country can lose a game.** On a legal request Roblox can make a game undiscoverable and unplayable in a single country, leaving every other country and its analytics unchanged ([regional content availability](https://create.roblox.com/docs/production/promotion/regional-content-availability)). Players vanishing from one country with nothing broken is this before it is a bug.
 
@@ -104,13 +104,13 @@ From [publish games and places](https://create.roblox.com/docs/production/publis
 From the [Community Standards](https://about.roblox.com/community-standards) and the pages linked in each item:
 
 - **No off-platform links inside the experience,** for any player: no URL, handle, or invite. Social links live on the experience page and are visible only to age-checked users 16 and older ([social media links](https://create.roblox.com/docs/production/promotion/social-media-links)). For players under 16, any community outside Roblox is invisible, so it cannot be the main funnel.
-- **No contests, giveaways, raffles, or gambling** run by the creator with Roblox content or systems.
+- **No contests, games of chance, or player competitions with a prize in Robux or anything of real-money value,** unless Roblox is directly involved ([Community Standards](https://about.roblox.com/community-standards)).
 - **No misleading metadata or assets:** deceptive, sensational, or duplicative content used to boost discovery is spam.
 - **Rewards for likes or favorites:** no official rule allows or bans them. The game cannot detect a like, so the promise may be misleading, and likes are not a ranking signal anyway. Do not build one. A reward for joining an off-platform server points at a service the game may not name; do not build that either.
 - **Referral rewards** through the platform's own invite system, fixed rather than random, break none of the rules found ([growth-apis.md](growth-apis.md#referrals-and-invites)).
 - **Rarity claims in promotion** agree with the disclosed odds ([monetization-policy.md](monetization-policy.md#paid-random-items)).
-- **Paid brand content** is registered with Roblox at least 5 business days before it goes live and carries the standard ad label ([advertising policies](https://devforum.roblox.com/t/-/4527365)).
-- **Paid creator videos** aimed at children carry a spoken and an on-screen disclosure with a plain word such as "paid" or "ad" at the start. Regulators have found that adult-style hashtags are not enough for a young audience ([CARU decision](https://bbbprograms.org/media/newsroom/decisions/roblox-advertising), [FTC endorsement guides](https://www.ftc.gov/business-guidance/resources/ftcs-endorsement-guides-what-people-are-asking)).
+- **Paid brand content** is registered with Roblox at least 5 business days before it goes live and carries the standard ad label ([advertising policies](https://devforum.roblox.com/t/4527365)).
+- **Paid creator videos** aimed at children carry a spoken and an on-screen disclosure with a plain word such as "paid" or "ad" at the start. Children must be able to understand it, so do not rely on a hashtag ([CARU decision](https://bbbprograms.org/media/newsroom/decisions/roblox-advertising), [FTC endorsement guides](https://www.ftc.gov/business-guidance/resources/ftcs-endorsement-guides-what-people-are-asking)).
 
 ## Launch readiness checklist
 
@@ -118,7 +118,7 @@ Each item has a stable ID for reports. **Evidence** says where it can be confirm
 
 | ID | Item | Evidence |
 |---|---|---|
-| `pub-questionnaire` | Maturity & Compliance Questionnaire completed, rating chosen for the intended audience | hub |
+| `pub-questionnaire` | Content Ratings Questionnaire completed, rating chosen for the intended audience | hub |
 | `pub-age-tier-plan` | If the audience includes players under 16: account requirements met and the evaluation planned | hub |
 | `pub-custom-thumbnail` | At least one custom thumbnail, 16:9, nothing important on the bottom edge | hub |
 | `pub-thumbnail-set` | 2 to 5 thumbnails active in personalization | hub |
@@ -131,7 +131,7 @@ Each item has a stable ID for reports. **Evidence** says where it can be confirm
 | `mon-odds` | Paid random items disclose odds summing to 100% before purchase, boosted odds while active | code |
 | `mon-policy-gates` | `ArePaidRandomItemsRestricted`, `IsPaidItemTradingAllowed`, and `AreAdsAllowed` branches exist | code |
 | `mkt-no-links` | No URL, handle, or invite in any in-experience string | code, place |
-| `mkt-no-contests` | No giveaway, raffle, or like-for-reward mechanic | code |
+| `mkt-no-contests` | No giveaway or raffle for Robux or real-money value, and no like-for-reward mechanic | code |
 | `mkt-referral` | Invite button and a server-side, once-per-invitee referral reward, if referrals are used | code |
 | `data-onboarding-funnel` | Onboarding funnel logged from the server, step 1 on join; economy events on every source and sink | code |
 | `ops-first-event` | First Experience Event and update announcement drafted | hub |

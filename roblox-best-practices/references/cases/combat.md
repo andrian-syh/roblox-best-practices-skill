@@ -2,7 +2,7 @@
 
 Blueprints for systems where fairness and server CPU collide. Every recipe here depends on the place's authority mode, so **resolve that first** ([server-authority.md](../server-authority.md)): the answers differ.
 
-**Preflight:** identify the case → confirm the authority mode → check ceilings ([limits-budgets.md](../limits-budgets.md)) → fix the server/client split → decide how you will verify it ([verification.md](../verification.md)).
+**Preflight:** identify the case, confirm the authority mode, check ceilings ([limits-budgets.md](../limits-budgets.md)), fix the server/client split, and decide how you will verify it ([verification.md](../verification.md)).
 
 ## Damage and hit validation
 
@@ -18,13 +18,13 @@ Blueprints for systems where fairness and server CPU collide. Every recipe here 
    - **Muzzle/origin proximity check:** verify that the claimed shot origin is close to the attacker's server-recorded position (`(origin - rootPart.Position).Magnitude <= MAX_MUZZLE_DISCREPANCY`) to prevent ghost shooting or shooting through walls.
    - Spatial range and line of sight from the verified origin, with a bounded lag allowance.
    - Ammo and resource consumption.
-3. Apply a **bounded lag allowance** (e.g. rewind window capped at 300–500 ms) on the spatial check rather than an exact server raycast; an exact check feels broken at 150 ms ping, while an unbounded rewind invites lag-switch exploits.
+3. Apply a **bounded lag allowance** (e.g. rewind window capped at 300 to 500 ms) on the spatial check rather than an exact server raycast; an exact check feels broken at 150 ms ping, while an unbounded rewind invites lag-switch exploits.
 4. Server computes damage from server-side stats, applies it, and replicates the result.
 5. Kill credit and rewards are computed once, server-side.
 **Never:** accept a client-sent damage value · trust client-reported positions or raycast origins without server proximity checks · run the damage formula on the client · allow unbounded rewinds for high-ping clients.
-**Failure modes:** validating against the attacker's *current* position when the shot was fired hundreds of milliseconds ago. Either rewind to the fire timestamp (capped) or widen the tolerance deliberately. Pick one, and give the tolerance a named Configuration constant rather than a literal, so the value documents itself and stays out of comments.
+**Failure modes:** validating against the attacker's *current* position when the shot was fired hundreds of milliseconds ago. Either rewind to the fire timestamp (capped) or widen the tolerance deliberately. Pick one, and give the tolerance a named Configuration constant rather than a literal, so the value documents itself and stays out of comments. Headshots and per-limb damage never register when Avatar Settings use the "Use hitbox" detection mode, because every hit reports `HitboxPart` ([currency/engine-physics-world.md](../currency/engine-physics-world.md)).
 **Under Server Authority:** movement is engine-validated, so the position inputs are trustworthy and tolerances can shrink. Without it, the manual plausibility checks in [security.md](../security.md#movement--physics-sanity-checks) remain the baseline.
-**Verify:** test at 100–200 ms simulated latency with multiple clients; confirm honest hits register and impossible ones do not.
+**Verify:** test at 100 to 200 ms simulated latency with multiple clients; confirm honest hits register and impossible ones do not.
 **Deeper:** [genres.md](../genres.md#combat--fps--pvp)
 
 ## Abilities and cooldowns
@@ -57,7 +57,7 @@ Blueprints for systems where fairness and server CPU collide. Every recipe here 
 **Never:** `Instance.new` per shot in a hot fire loop · a `Touched` connection per projectile without debounce · trust a client-reported impact point for damage.
 **Failure modes:** returning a projectile to the pool without resetting velocity or transparency, so the next use inherits stale state. Reset **all** mutated properties on return.
 **Verify:** sustain the maximum expected fire rate and watch instance count and frame time stay flat.
-**Deeper:** [performance.md](../performance.md#memory)
+**Deeper:** [performance.md](../performance-profiling.md#memory)
 
 ## NPCs, mobs, and AI at scale
 
@@ -66,12 +66,12 @@ Blueprints for systems where fairness and server CPU collide. Every recipe here 
 **Server/client:** the server owns AI decisions; clients interpolate movement from minimal replicated state.
 **Assembly:**
 1. **One** staggered update system iterates all entities (or a central Parallel Luau Actor coordinator for heavy batch raycasting/spatial AI). Never an uncoordinated script per NPC.
-2. Throttle deliberately: AI targeting and proximity scans run at 5–10 Hz, not 60. Stagger work across frames (`i % N == frame % N`).
+2. Throttle deliberately: AI targeting and proximity scans run at 5 to 10 Hz, not 60. Stagger work across frames (`i % N == frame % N`).
 3. Pool NPC models and any projectiles they spawn.
 4. Compute paths on a **path-change event**, share the waypoint list across every unit following it, and never recompute per unit per frame.
 5. Downgrade or disable AI beyond a player radius; despawn entities nobody can see.
 6. Replicate path id plus a progress scalar rather than per-frame CFrames; when applying server-side kinematic transforms in bulk, batch in the serial phase (e.g. `workspace:BulkMoveTo`) rather than setting individual CFrames.
 **Never:** a `while true` loop per entity · a pathfinding request per entity per tick · unbounded spawning with no live cap.
 **Failure modes:** entity count growing until the server stalls. Enforce a hard concurrent cap and make the spawner refuse rather than queue indefinitely.
-**Verify:** run at the maximum intended entity count and check server frame time and the Physics/Scripts split in the CPU breakdown ([performance.md](../performance.md#measurement-never-optimize-blind)).
+**Verify:** run at the maximum intended entity count and check server frame time and the Physics/Scripts split in the CPU breakdown ([performance.md](../performance-profiling.md#measurement-never-optimize-blind)).
 **Deeper:** [performance.md](../performance.md#cpu) · [genres.md](../genres.md#tower-defense--wave-defense)
