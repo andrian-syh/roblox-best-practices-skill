@@ -32,17 +32,18 @@ jobs:
           luau=$(curl -fsSL --max-time 20 https://api.github.com/repos/luau-lang/luau/releases/latest | jq -r .tag_name | num)
           optimum=$(curl -fsSL --max-time 20 https://api.github.com/repos/andrian-syh/roblox-optimum/tags | jq -r '.[].name' | sed 's/^v//' | grep -E '^[0-9]+\.[0-9]+\.[0-9]+$' | sort -V | tail -n 1)
 
-          # The snapshot line reads "**Snapshot: <date>.** Engine and API dump **750** ... Luau **0.749** ...".
+          # Each currency page has a line that starts with "Snapshot:" and names versions such as
+          # "engine 751" and "Luau 0.751". The newest number counts, because a recheck adds to the line.
           # A grep that matches nothing would end the step under pipefail with no message, so each read
           # may come back empty and is then checked by name below.
-          snapshot=$(grep -m 1 '^\*\*Snapshot:' roblox-best-practices/references/api-currency.md || true)
-          have_engine=$(grep -oE 'Engine and API dump \*\*[0-9]+' <<< "$snapshot" | grep -oE '[0-9]+$' || true)
-          have_luau=$(grep -oE 'Luau \*\*0\.[0-9]+' <<< "$snapshot" | grep -oE '0\.[0-9]+$' || true)
+          snapshot=$(grep -h '^Snapshot:' roblox-best-practices/references/currency/*.md || true)
+          have_engine=$(grep -oE 'engine [0-9]+' <<< "$snapshot" | grep -oE '[0-9]+$' | sort -n | tail -n 1 || true)
+          have_luau=$(grep -oE 'Luau 0\.[0-9]+' <<< "$snapshot" | grep -oE '0\.[0-9]+$' | sort -V | tail -n 1 || true)
           have_optimum=$(grep -m 1 -oE 'Ported from roblox-optimum [0-9]+\.[0-9]+\.[0-9]+' CHANGELOG.md | grep -oE '[0-9.]+$' || true)
 
           for pair in "engine:$have_engine" "luau:$have_luau" "optimum:$have_optimum" "upstream engine:$engine" "upstream luau:$luau" "upstream optimum:$optimum"; do
             if [ -z "${pair#*:}" ]; then
-              echo "::error::Could not read the ${pair%%:*} version. Match the patterns in this workflow to the snapshot line in api-currency.md and the CHANGELOG."
+              echo "::error::Could not read the ${pair%%:*} version. Match the patterns in this workflow to the Snapshot lines in references/currency/ and the CHANGELOG."
               exit 1
             fi
           done

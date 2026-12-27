@@ -25,6 +25,7 @@ jobs:
       - name: Installer scripts parse
         run: |
           node --check bin/cli.js
+          node --check scripts/port-from-optimum.mjs
           bash -n install.sh
 
       - name: Shipped changes require a version bump

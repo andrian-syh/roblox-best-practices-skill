@@ -15,7 +15,7 @@ Checks, in the order Anthropic's authoring guidance cares about them:
   4. Reference files over 100 lines carry a table of contents.
   5. Every table of contents matches the headings actually in its file.
   6. The YAML frontmatter stays inside the spec's name and description limits.
-  7. No file except the API-currency baseline carries a date.
+  7. No file outside references/currency/ carries a year.
   8. SKILL.md states the same version as package.json.
 """
 
@@ -30,8 +30,8 @@ MAX_SKILL_LINES = 500
 # Frontmatter limits from the Agent Skills spec.
 MAX_NAME_CHARS = 64
 MAX_DESCRIPTION_CHARS = 1024
-# The one file allowed to carry dates; everywhere else uses maturity tags.
-DATE_OWNER = "api-currency.md"
+# The one folder allowed to carry dates; everywhere else uses maturity tags.
+DATE_OWNER = "references/currency/"
 SKILL_TOKEN_BUDGET = 5000
 TOC_REQUIRED_ABOVE_LINES = 100
 # Characters per token, measured against this corpus rather than assumed.
@@ -74,13 +74,13 @@ def main():
     # 1. links and anchors
     for path in files:
         base = os.path.dirname(path)
-        for target, anchor in re.findall(r"\]\(([^)\s]*)#([^)\s]+)\)", read(path)):
-            if target.startswith("http"):
+        for target, anchor in re.findall(r"\]\(([^)\s#]*)(?:#([^)\s]+))?\)", read(path)):
+            if target.startswith("http") or (target and not target.endswith(".md")):
                 continue
             resolved = path if target == "" else os.path.normpath(os.path.join(base, target)).replace("\\", "/")
             if resolved not in headings:
                 failures.append(f"{path}: link to missing file {target}")
-            elif anchor not in headings[resolved]:
+            elif anchor and anchor not in headings[resolved]:
                 failures.append(f"{path}: missing anchor #{anchor} in {target or 'itself'}")
 
     # 2. reachability from SKILL.md
@@ -145,9 +145,9 @@ def main():
         if len(desc_value) > MAX_DESCRIPTION_CHARS:
             failures.append(f"SKILL.md: description is {len(desc_value)} chars, over {MAX_DESCRIPTION_CHARS}")
 
-    # 7. dates live only in the API-currency baseline
+    # 7. dates live only in the currency pages
     for path in files:
-        if os.path.basename(path) == DATE_OWNER:
+        if f"/{DATE_OWNER}" in path:
             continue
         for n, line in enumerate(read(path).splitlines(), 1):
             if re.search(r"\b(19|20)\d{2}\b", line):
